@@ -23,6 +23,8 @@ Flows to verify after major changes. **Most core flows are covered by e2e tests*
 - [ ] Tapping Next saves the current score without pressing Save
 - [ ] Once every project is scored the grading UI is replaced by the thank-you
 - [ ] Non-judge is refused the judging page
+- [ ] Assign expo stations; teams see their number and each judge is sent to a different start
+- [ ] Table signs print two to a page with nothing else on the sheet
 - [ ] Organizer sees judge standings and locks in the top 5 finalists
 
 ## Voting (✅ E2E tested)

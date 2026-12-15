@@ -37,6 +37,7 @@ from podium.db.postgres import (
 from podium.routers.auth import get_current_user
 from podium.constants import BAD_ACCESS, FINALIST_COUNT, EventPhase
 from podium.cache import cache_delete
+from podium.stations import start_late_judge
 
 router = APIRouter(prefix="/events/admin", tags=["events"])
 
@@ -344,7 +345,9 @@ async def add_judge(
         )
 
     if judge.id not in {j.id for j in event.judges}:
-        session.add(EventJudgeLink(event_id=event_id, user_id=judge.id))
+        link = EventJudgeLink(event_id=event_id, user_id=judge.id)
+        await start_late_judge(session, link)
+        session.add(link)
         await session.commit()
 
     return UserAttendee(

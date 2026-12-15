@@ -35,6 +35,7 @@ from podium.authz import has_admin_permission
 from podium.routers.auth import get_current_user
 from podium.limiter import limiter
 from podium.cache import cache_delete
+from podium.stations import seat_late_project
 from podium.validators import itch, repo as repo_validator, CUSTOM_VALIDATORS
 from podium.validators.base import ValidationResult
 from podium.constants import (
@@ -357,6 +358,7 @@ async def create_project(
         },
     )
     session.add(new_project)
+    await seat_late_project(session, new_project)
     await session.commit()
     await session.refresh(new_project)
 
@@ -537,6 +539,7 @@ async def update_project(
     if not project.is_draft:
         validate_demo_field(project.demo, event)
         validate_ai_declaration(project.ai_declaration, project.ai_under_limit, event)
+    await seat_late_project(session, project)
     # Reset to pending so the UI reflects that re-validation is in progress
     project.validation_status = ValidationStatus.PENDING
     project.validation_message = ""

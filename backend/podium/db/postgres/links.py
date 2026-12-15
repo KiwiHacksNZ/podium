@@ -48,6 +48,11 @@ class EventJudgeLink(SQLModel, table=True):
     # placeholder in the @judge.invalid namespace, so this is the only way an
     # organiser can reach them. Null for judges added from an existing account.
     judge_email: str | None = Field(default=None, max_length=255)
+    # Where this judge starts at the expo and which way round they walk. Judges
+    # sharing a route_group letter go together and are kept on the same route.
+    route_group: str | None = Field(default=None, max_length=1)
+    start_station: int | None = Field(default=None)
+    route_reverse: bool = Field(default=False)
 
 
 class ProjectCollaboratorLink(SQLModel, table=True):

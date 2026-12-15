@@ -141,6 +141,15 @@
     true,
     "secondary",
   )}
+  {#if data.event.phase === "judging"}
+    {@render action(
+      `/events/${data.event.slug}/stations`,
+      "Expo stations",
+      "Find which numbered table each project is at.",
+      true,
+      "info",
+    )}
+  {/if}
   {#if !data.event.owned}
     {@render action(
       `/events/${data.event.slug}/leaderboard`,

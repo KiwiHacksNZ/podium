@@ -80,12 +80,16 @@
   let stored = $state<Record<string, Draft>>(
     Object.fromEntries(projects.map((p) => [p.id, toDraft(p.my_score)])),
   );
-  let index = $state(0);
+  // Pick up where they left off, so reloading mid-expo doesn't send a judge back
+  // to the start of their route.
+  // svelte-ignore state_referenced_locally
+  let index = $state(Math.max(0, projects.findIndex((p) => !p.my_score)));
 
   // Judges are usually told a team name, not a project name
   let search = $state("");
   function label(p: JudgeProject): string {
-    return p.team_name ? `${p.team_name} · ${p.name}` : p.name;
+    const name = p.team_name ? `${p.team_name} · ${p.name}` : p.name;
+    return p.station != null ? `Station ${p.station} · ${name}` : name;
   }
   function matches(p: JudgeProject): boolean {
     const q = search.trim().toLowerCase();
@@ -185,17 +189,28 @@
       if (latest) {
         p.name = latest.name;
         p.team_name = latest.team_name;
+        p.station = latest.station;
       }
     }
     const known = new Set(projects.map((p) => p.id));
     const added = fresh.projects.filter((p) => !known.has(p.id));
-    if (added.length === 0) return;
     for (const p of added) {
       drafts[p.id] = toDraft(p.my_score);
       stored[p.id] = toDraft(p.my_score);
     }
-    // Append rather than re-sort so the project on screen keeps its index.
-    projects = [...projects, ...added];
+    // The server sends projects in visiting order, which changes when stations
+    // are assigned or a route is edited. Follow it, but keep whatever is on
+    // screen on screen.
+    const currentId = projects[index]?.id;
+    const order = new Map(fresh.projects.map((p, i) => [p.id, i]));
+    const merged = [...projects, ...added].sort(
+      (a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity) || 0,
+    );
+    if (merged.some((p, i) => p.id !== projects[i]?.id)) {
+      projects = merged;
+      index = Math.max(0, merged.findIndex((p) => p.id === currentId));
+    }
+    if (added.length === 0) return;
     toast.info(
       `${added.length} new project${added.length === 1 ? "" : "s"} to judge`,
     );
@@ -350,6 +365,17 @@
         aria-label="Projects scored"
       ></progress>
       <h1 class="text-3xl sm:text-4xl font-extrabold">Your grades</h1>
+      {#if project.station != null}
+        <p
+          data-testid="current-station"
+          class="flex items-center justify-between gap-3 rounded-box bg-primary px-5 py-4 text-primary-content"
+        >
+          <span class="text-lg font-bold">
+            {isScored(project.id) ? "Scored: station" : "Go to station"}
+          </span>
+          <span class="text-5xl font-black leading-none">{project.station}</span>
+        </p>
+      {/if}
       <h2 class="text-xl sm:text-2xl font-bold break-words">{project.name}</h2>
       <TeamMembers {project} />
     </header>
@@ -491,12 +517,16 @@
       <button
         class="btn join-item"
         disabled={index >= projects.length - 1}
-        use:asyncClick={() => go(1)}>Next</button
+        use:asyncClick={() => go(1)}
+        >{projects[index + 1]?.station != null
+          ? `Next: station ${projects[index + 1].station}`
+          : "Next"}</button
       >
     </div>
-    {#if nextUnscored !== -1}
+    <!-- Next already goes there when it's the one straight after -->
+    {#if nextUnscored !== -1 && nextUnscored !== index + 1}
       <button
-        class="btn btn-outline btn-block"
+        class="btn btn-outline btn-block h-auto py-3"
         use:asyncClick={() => goTo(nextUnscored)}
       >
         Next unscored: {label(projects[nextUnscored])}

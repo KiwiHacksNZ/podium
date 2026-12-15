@@ -147,6 +147,7 @@ export async function createProject(
 		image_url: string;
 		demo?: string;
 		hours_spent?: number;
+		is_draft?: boolean;
 	}
 ) {
 	const response = await api.post(`${API_URL}/projects/`, { data });
@@ -372,4 +373,54 @@ export async function setUserAccess(
 ) {
 	const response = await api.patch(`${API_URL}/superadmin/users/${userId}/access`, { data });
 	return response;
+}
+
+// =============================================================================
+// EXPO STATIONS
+// =============================================================================
+
+/** Number every submitted project, spreading judges' starting points. */
+export async function adminAssignStations(
+	api: APIRequestContext,
+	eventId: string,
+	renumber = false
+) {
+	return api.post(`${API_URL}/events/admin/${eventId}/stations`, { data: { renumber } });
+}
+
+export async function adminGetStations(api: APIRequestContext, eventId: string) {
+	return api.get(`${API_URL}/events/admin/${eventId}/stations`);
+}
+
+export async function adminClearStations(api: APIRequestContext, eventId: string) {
+	return api.delete(`${API_URL}/events/admin/${eventId}/stations`);
+}
+
+/** Move a project to a station, swapping with any occupant. */
+export async function adminMoveStation(
+	api: APIRequestContext,
+	eventId: string,
+	projectId: string,
+	station: number
+) {
+	return api.put(`${API_URL}/events/admin/${eventId}/stations/${projectId}`, {
+		data: { station }
+	});
+}
+
+export async function adminLayOutRoutes(
+	api: APIRequestContext,
+	eventId: string,
+	layout: 'spread' | 'ends'
+) {
+	return api.post(`${API_URL}/events/admin/${eventId}/judge-routes`, { data: { layout } });
+}
+
+export async function adminSetJudgeRoute(
+	api: APIRequestContext,
+	eventId: string,
+	judgeId: string,
+	route: { group: string | null; start_station: number | null; reverse: boolean }
+) {
+	return api.put(`${API_URL}/events/admin/${eventId}/judge-routes/${judgeId}`, { data: route });
 }

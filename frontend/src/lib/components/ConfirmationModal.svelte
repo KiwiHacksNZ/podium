@@ -9,7 +9,7 @@
     cancelText?: string;
     confirmClass?: string;
     onConfirm: () => void;
-    onCancel: () => void;
+    onCancel?: () => void;
   }
 
   let {
@@ -38,7 +38,7 @@
   }
 
   function handleCancel() {
-    onCancel();
+    onCancel?.();
     close();
   }
 
