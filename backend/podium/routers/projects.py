@@ -15,6 +15,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from podium.config import settings
 from podium.db.postgres import (
     User,
     Event,
@@ -101,7 +102,8 @@ def validate_ai_declaration(
 
 
 def _public_project_image_url(request: Request, filename: str) -> str:
-    return f"{str(request.base_url).rstrip('/')}/project-images/{filename}"
+    base = settings.public_api_url or str(request.base_url)
+    return f"{base.rstrip('/')}/project-images/{filename}"
 
 
 def _downscale_project_image(destination: Path, image_format: str) -> None:

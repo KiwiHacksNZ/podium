@@ -71,3 +71,7 @@ cd frontend && bun run openapi-ts
 cd backend && uv run ruff check --fix
 cd frontend && bun run svelte-check
 ```
+
+## Node Build (Staging)
+
+Production runs on Vercel. `frontend/Dockerfile` builds the same site as a Node server for staging, where the API has no public address: the site passes `/api/*` to it. Set on the frontend `PUBLIC_API_URL=https://<site>/api`, `API_PROXY_TARGET=<internal backend URL>`, `ORIGIN=https://<site>` and `BODY_SIZE_LIMIT=10M` (image uploads), and on the backend `PODIUM_PUBLIC_API_URL=https://<site>/api`.
