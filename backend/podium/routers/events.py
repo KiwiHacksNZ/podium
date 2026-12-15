@@ -338,15 +338,18 @@ async def get_event_projects(
             if cached is not None:
                 return cached
 
+    loads = [
+        selectinload(Project.votes),
+        selectinload(Project.owner),
+        selectinload(Project.collaborators),
+    ]
+    if leaderboard:
+        loads.append(selectinload(Project.judge_scores))
     projects = await scalar_all(
         session,
         select(Project)
         .where(Project.event_id == event_id, Project.is_draft.is_(False))
-        .options(
-            selectinload(Project.votes),
-            selectinload(Project.owner),
-            selectinload(Project.collaborators),
-        ),
+        .options(*loads),
     )
 
     # Finalist-only is a ballot concern: it shapes what attendees can rank during
@@ -364,7 +367,15 @@ async def get_event_projects(
 
     if leaderboard:
         projects.sort(key=lambda p: p.leaderboard_key, reverse=True)
-        result = serialize_projects(projects)
+        # Celebrate the judges' favourite alongside the popular vote. Only the
+        # flag goes public; judge scores stay with judges and organizers.
+        top_judge_score = max(
+            (p.judge_score for p in projects if p.judge_count > 0), default=None
+        )
+        result = [
+            row | {"judges_pick": p.judge_count > 0 and p.judge_score == top_judge_score}
+            for p, row in zip(projects, serialize_projects(projects), strict=True)
+        ]
         if not all_projects:
             await cache_set(cache_key, result, ttl=30)
         return result  # type: ignore[return-value]
