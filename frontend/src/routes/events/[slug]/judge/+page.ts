@@ -23,6 +23,8 @@ export type JudgeProject = {
   member_names?: string[];
   ai_declaration?: string;
   ai_under_limit?: boolean | null;
+  /** Expo table number, when the event is using stations */
+  station?: number | null;
   my_score: JudgeScore | null;
 };
 

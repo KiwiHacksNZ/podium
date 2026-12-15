@@ -24,6 +24,7 @@ from podium.authz import get_judged_event
 from podium.config import settings
 from podium.constants import BAD_ACCESS, JudgingCriterion
 from podium.cache import cache_get, cache_incr
+from podium.stations import route_order, start_late_judge
 from podium.db.postgres import (
     Event,
     EventJudgeLink,
@@ -75,6 +76,8 @@ class JudgeProject(BaseModel):
     member_names: list[str]
     ai_declaration: str
     ai_under_limit: bool | None
+    # Expo table number, when the event is using stations
+    station: int | None = None
     my_score: JudgeScorePublic | None = None
 
 
@@ -211,11 +214,11 @@ async def redeem_judge_code(
     if already:
         already.judge_email = contact_email
     else:
-        session.add(
-            EventJudgeLink(
-                event_id=event.id, user_id=judge.id, judge_email=contact_email
-            )
+        link = EventJudgeLink(
+            event_id=event.id, user_id=judge.id, judge_email=contact_email
         )
+        await start_late_judge(session, link)
+        session.add(link)
 
     if card is not None:
         card.redeemed_at = datetime.now(timezone.utc)
@@ -243,7 +246,8 @@ async def list_projects_to_judge(
     judge: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> JudgeProjects:
-    """Every project in the event, with this judge's existing scores."""
+    """Every project in the event, with this judge's existing scores, in the order
+    this judge should visit them."""
     event = await get_judged_event(event_id, judge, session)
     if not event.judging_open:
         raise HTTPException(
@@ -258,6 +262,22 @@ async def list_projects_to_judge(
         # Judges find projects by team, so group named teams first, A-Z
         .order_by(Project.team_name == "", Project.team_name, Project.name),
     )
+    # At an expo, walk the stations from this judge's own start instead
+    if stations := [p.station for p in projects if p.station is not None]:
+        link = await scalar_one_or_none(
+            session,
+            select(EventJudgeLink).where(
+                EventJudgeLink.event_id == event_id, EventJudgeLink.user_id == judge.id
+            ),
+        )
+        route = route_order(
+            stations,
+            link.start_station if link else None,
+            link.route_reverse if link else False,
+        )
+        visit = {station: i for i, station in enumerate(route)}
+        projects = sorted(projects, key=lambda p: visit.get(p.station, len(visit)))
+
     my_scores = {
         s.project_id: s
         for s in await scalar_all(
@@ -282,6 +302,7 @@ async def list_projects_to_judge(
                 member_names=_member_names(p),
                 ai_declaration=p.ai_declaration,
                 ai_under_limit=p.ai_under_limit,
+                station=p.station,
                 my_score=(
                     _score_to_public(my_scores[p.id]) if p.id in my_scores else None
                 ),
@@ -435,6 +456,8 @@ async def grant_self_judge(
         ),
     )
     if not already:
-        session.add(EventJudgeLink(event_id=event_id, user_id=user.id))
+        link = EventJudgeLink(event_id=event_id, user_id=user.id)
+        await start_late_judge(session, link)
+        session.add(link)
         await session.commit()
     return {"granted": True}

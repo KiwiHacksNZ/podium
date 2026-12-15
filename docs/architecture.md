@@ -17,14 +17,14 @@ Core entities:
 
 - **User** — email, display_name, first_name, is_superadmin, is_admin
 - **Event** — name, slug, theme, phase, judging_open, voting_open, judge_code, feature_flags_csv, repo_validation, demo_validation, require_address
-- **Project** — name, repo, image_url, demo, owner_id, event_id, points, is_finalist, is_draft, validation_status, validation_message
+- **Project** — name, repo, image_url, demo, owner_id, event_id, points, is_finalist, is_draft, station, validation_status, validation_message
 - **Vote** — voter_id, project_id, event_id, rank (unique on voter+project, and on voter+event+rank)
 - **JudgeScore** — judge_id, project_id, event_id, originality/technicality/theme/usability (unique on judge+project)
 - **JudgeCode** — event_id, code (unique), redeemed_at, redeemed_by_id, issued_for_id — single-use codes for printed cards
 
 M2M relationships via junction tables:
 - `event_attendees` — User ↔ Event
-- `event_judges` — User ↔ Event (judging access, per event; carries `judge_email` for code-only judges)
+- `event_judges` — User ↔ Event (judging access, per event; carries `judge_email` for code-only judges, and the judge's expo route)
 - `project_collaborators` — User ↔ Project
 
 ## Event Lifecycle
@@ -123,6 +123,8 @@ Two kinds of code exist. The event's own `judge_code` (`POST /events/admin/{id}/
 A code-only judge's login identity is a hash of their email in the unroutable `@judge.invalid` namespace, never the address itself — otherwise a 6-digit code would mint a session for any real account whose email someone could guess. The address they gave is kept on `event_judges.judge_email` for the organizer. Because identity comes from the email rather than the card, a replacement card returns them to their existing scores. Superadmins bypass the check, as everywhere else. A user's judged events come back on `/users/current` as `judge_event_ids`.
 
 **Round 1 — judges.** While `judging_open` is on, that event's judges score every project 1-10 on four criteria: originality, technicality, theme, and usability (max 40). One score row per judge per project; re-scoring replaces it. Judges can't score a project they own or collaborate on. Standings are the mean judge total, ranked at `GET /judging/{event_id}/results`.
+
+**Expo stations.** Optional. The organizer's Expo stations card numbers every submitted project (`POST /events/admin/{id}/stations`); moving one onto a taken number swaps the two. Teams see their number on `/projects` and can open it full-screen as a table sign, since venues often have no printer. `/events/{slug}/stations` lists them all and can print signs; adding `?projector` shows every team on one full screen. `GET /judging/{event_id}/projects` then returns projects in the order that judge should walk: every station, looping round from their own start. Starts are spread evenly by default. A route is just a start and a direction on `event_judges`, so judges going round together (same `route_group`) are kept on the same one but still score separately. Projects shipped late take the next number, and judges who join late start in the widest gap. The route logic is in `podium/stations.py`.
 
 **Locking finalists.** The organizer calls `POST /events/admin/{event_id}/finalists`, which marks the top `FINALIST_COUNT` (5) projects by mean judge score as finalists, ties broken by how many judges scored them. Re-running it recomputes the whole set, but it is refused once the first vote is cast — otherwise votes could be left on projects that are no longer finalists.
 

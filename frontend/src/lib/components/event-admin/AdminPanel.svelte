@@ -18,6 +18,7 @@
   import RoundSwitches from "./RoundSwitches.svelte";
   import EventTheme from "./EventTheme.svelte";
   import JudgesTable from "./JudgesTable.svelte";
+  import StationsPanel from "./StationsPanel.svelte";
   import JudgingPanel from "./JudgingPanel.svelte";
   import JudgingProgress from "./JudgingProgress.svelte";
   import VotesTable from "./VotesTable.svelte";
@@ -204,6 +205,9 @@
 
       <!-- Judges for this event + judge code -->
       <JudgesTable {event} />
+
+      <!-- Expo table numbers, and where each judge starts -->
+      <StationsPanel {event} />
 
       <!-- Who has scored how much, so organisers can chase stragglers -->
       <JudgingProgress {event} />

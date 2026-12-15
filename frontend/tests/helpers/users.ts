@@ -1,5 +1,5 @@
 import { request as apiRequest } from '@playwright/test';
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Browser, Page } from '@playwright/test';
 const API_BASE_URL = process.env.PUBLIC_API_URL || 'http://127.0.0.1:8000';
 
 /**
@@ -129,4 +129,25 @@ export async function createJudgeAndGetToken(
 		throw new Error(`Failed to grant judge access: ${resp.status()} ${await resp.text()}`);
 	}
 	return judge;
+}
+
+/** Browser context for a user who isn't the worker fixture user. */
+export async function createAuthenticatedPage(
+	browser: Browser,
+	token: string,
+	baseURL: string
+): Promise<Page> {
+	const context = await browser.newContext({
+		baseURL,
+		storageState: authedStorageState(token, baseURL)
+	});
+	const page = await context.newPage();
+	await page.goto('/');
+	await page
+		.waitForResponse(
+			(r) => r.url().includes('/users/current') && r.request().method() === 'GET' && r.ok(),
+			{ timeout: 30000 }
+		)
+		.catch(() => {});
+	return page;
 }

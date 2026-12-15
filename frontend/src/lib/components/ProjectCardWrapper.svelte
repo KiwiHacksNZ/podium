@@ -176,6 +176,19 @@
       <TeamMembers {project} class="mt-0.5" />
     </div>
 
+    {#if project.station != null}
+      <a
+        href={`/events/${eventSlug}/stations/${project.id}`}
+        class="flex items-center justify-between gap-3 rounded-box bg-primary px-4 py-3 text-primary-content"
+      >
+        <span>
+          <span class="block font-semibold">You're at station {project.station}</span>
+          <span class="block text-sm underline">Show as table sign</span>
+        </span>
+        <span class="text-4xl font-black leading-none" aria-hidden="true">{project.station}</span>
+      </a>
+    {/if}
+
     <p class="line-clamp-2 text-sm text-base-content/75">
       {project.description || "No description yet."}
     </p>

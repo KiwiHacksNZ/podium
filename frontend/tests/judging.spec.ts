@@ -8,7 +8,6 @@
  */
 
 import { test, expect } from './fixtures/auth';
-import type { Browser, Page } from '@playwright/test';
 import { unique } from './utils/data';
 import {
 	adminGetVotes,
@@ -23,7 +22,7 @@ import {
 	voteForProjects
 } from './helpers/api';
 import {
-	authedStorageState,
+	createAuthenticatedPage,
 	createJudgeAndGetToken,
 	createUserAndGetToken,
 	secondaryUserEmail
@@ -31,27 +30,6 @@ import {
 
 const REPO = 'https://github.com/heycastawhat/kiwihacks-podium';
 const IMAGE = 'https://raw.githubusercontent.com/heycastawhat/kiwihacks-podium/main/README.md';
-
-/** Browser context for a user who isn't the worker fixture user. */
-async function createAuthenticatedPage(
-	browser: Browser,
-	token: string,
-	baseURL: string
-): Promise<Page> {
-	const context = await browser.newContext({
-		baseURL,
-		storageState: authedStorageState(token, baseURL)
-	});
-	const page = await context.newPage();
-	await page.goto('/');
-	await page
-		.waitForResponse(
-			(r) => r.url().includes('/users/current') && r.request().method() === 'GET' && r.ok(),
-			{ timeout: 30000 }
-		)
-		.catch(() => {});
-	return page;
-}
 
 test.describe('Judging round', () => {
 	/**

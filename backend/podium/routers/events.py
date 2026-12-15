@@ -484,6 +484,7 @@ async def cleanup_test_data(
         f"DELETE FROM vote_audit_logs WHERE voter_id IN ({users}) OR actor_id IN ({users}) OR project_id IN ({projects})",
         f"DELETE FROM votes WHERE voter_id IN ({users}) OR project_id IN ({projects})",
         f"DELETE FROM judge_scores WHERE judge_id IN ({users}) OR project_id IN ({projects}) OR event_id IN ({events})",
+        f"DELETE FROM judge_codes WHERE event_id IN ({events})",
         f"DELETE FROM event_judges WHERE user_id IN ({users}) OR event_id IN ({events})",
         f"DELETE FROM project_collaborators WHERE user_id IN ({users}) OR project_id IN ({projects})",
         f"DELETE FROM projects WHERE owner_id IN ({users})",

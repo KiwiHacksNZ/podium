@@ -56,6 +56,9 @@ class Project(SQLModel, table=True):
     # stay out of the showcase, judging, and voting until the owner ships them.
     is_draft: bool = Field(default=False)
 
+    # Table number at the expo. NULL until the organizer assigns stations.
+    station: int | None = Field(default=None)
+
     # Computed field pattern: use @computed_field for derived values.
     # Requires eager-loading the relationship: select(Project).options(selectinload(Project.votes))
     @computed_field  # type: ignore[prop-decorator]
@@ -152,6 +155,7 @@ class ProjectPublic(SQLModel):
     is_finalist: bool = False
     # Set on the closed-event leaderboard only: the judges' top-scored project
     judges_pick: bool = False
+    station: int | None = None
     owner_id: UUID
     owner_display_name: str = ""
     collaborator_display_names: list[str] = []
