@@ -109,9 +109,27 @@ test.describe('Expo stations', () => {
 			// The team sees its number, and everyone can look one up
 			const teamPage = await createAuthenticatedPage(browser, team.token, baseURL);
 			await teamPage.goto('/projects');
-			await expect(
-				teamPage.getByRole('link', { name: /You're at station\s*3/ })
-			).toBeVisible();
+			const myStation = teamPage.getByRole('link', { name: /You're at station 3/ });
+			await expect(myStation).toBeVisible();
+			await teamPage.clock.install();
+			await myStation.click();
+			const sign = teamPage.getByTestId('sign-number');
+			await expect(sign).toHaveText('3');
+
+			// The sign outlives a wifi dropout, then follows the team when it's moved
+			await teamPage.context().setOffline(true);
+			const dropped = teamPage.waitForEvent('requestfailed', (r) => r.url().includes('/projects/'));
+			await teamPage.clock.runFor(31_000);
+			await dropped;
+			await expect(sign).toHaveText('3');
+			await teamPage.context().setOffline(false);
+			const ids = ((await (await adminGetStations(authedApi, event.id)).json()) as Overview)
+				.projects;
+			const mine = ids.find((p) => p.station === 3)!.id;
+			await adminMoveStation(authedApi, event.id, mine, 9);
+			await teamPage.clock.runFor(31_000);
+			await expect(sign).toHaveText('9');
+			await adminMoveStation(authedApi, event.id, mine, 3);
 			await teamPage.goto(`/events/${event.slug}/stations`);
 			await expect(teamPage.getByTestId('station').first()).toContainText('Project 03');
 			await expect(teamPage.getByRole('button', { name: 'Print table signs' })).toHaveCount(0);

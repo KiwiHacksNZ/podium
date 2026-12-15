@@ -178,11 +178,14 @@
 
     {#if project.station != null}
       <a
-        href={`/events/${eventSlug}/stations`}
+        href={`/events/${eventSlug}/stations/${project.id}`}
         class="flex items-center justify-between gap-3 rounded-box bg-primary px-4 py-3 text-primary-content"
       >
-        <span class="font-semibold">You're at station</span>
-        <span class="text-4xl font-black leading-none">{project.station}</span>
+        <span>
+          <span class="block font-semibold">You're at station {project.station}</span>
+          <span class="block text-sm underline">Show as table sign</span>
+        </span>
+        <span class="text-4xl font-black leading-none" aria-hidden="true">{project.station}</span>
       </a>
     {/if}
 

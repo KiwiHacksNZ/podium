@@ -1,10 +1,10 @@
 import { error } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 import { client, EventsService } from "$lib/client/sdk.gen";
+import { byStation } from "$lib/misc";
 
-export const load: PageLoad = async ({ fetch, parent, depends }) => {
+export const load: PageLoad = async ({ fetch, parent }) => {
   client.setConfig({ fetch });
-  depends("app:stations");
 
   const { event } = await parent();
   const {
@@ -23,8 +23,6 @@ export const load: PageLoad = async ({ fetch, parent, depends }) => {
   }
 
   return {
-    stations: data
-      .filter((p) => p.station != null)
-      .sort((a, b) => (a.station ?? 0) - (b.station ?? 0)),
+    stations: byStation(data),
   };
 };

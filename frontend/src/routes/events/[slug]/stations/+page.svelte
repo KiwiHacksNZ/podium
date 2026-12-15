@@ -1,16 +1,29 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { invalidate } from "$app/navigation";
+  import { EventsService } from "$lib/client/sdk.gen";
+  import { byStation } from "$lib/misc";
   import TeamMembers from "$lib/components/TeamMembers.svelte";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
 
-  // Left up on a projector during the expo, so pick up moves and late projects
+  // svelte-ignore state_referenced_locally
+  let stations = $state(data.stations);
+
+  // Left up on a projector during the expo, so pick up moves and late projects.
+  // If the wifi drops, keep showing the last list rather than an error page.
+  async function refresh() {
+    if (document.visibilityState !== "visible") return;
+    const { data: latest } = await EventsService.getEventProjectsEventsEventIdProjectsGet({
+      path: { event_id: data.event.id },
+      query: { leaderboard: false, all_projects: true },
+      throwOnError: false,
+    }).catch(() => ({ data: undefined }));
+    if (latest) stations = byStation(latest);
+  }
+
   onMount(() => {
-    const poll = setInterval(() => {
-      if (document.visibilityState === "visible") invalidate("app:stations");
-    }, 30_000);
+    const poll = setInterval(refresh, 30_000);
     return () => clearInterval(poll);
   });
 </script>
@@ -18,20 +31,20 @@
 <div class="no-print mx-auto max-w-6xl px-4 pb-10">
   <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-3xl font-black tracking-tight">Find your station</h1>
-    {#if data.event.owned && data.stations.length > 0}
+    {#if data.event.owned && stations.length > 0}
       <button class="btn btn-outline btn-sm" onclick={() => window.print()}>
         Print table signs
       </button>
     {/if}
   </div>
 
-  {#if data.stations.length === 0}
+  {#if stations.length === 0}
     <p class="py-12 text-center text-base-content/60">
       Stations haven't been assigned yet. Check back when the expo is about to start.
     </p>
   {:else}
     <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {#each data.stations as project (project.id)}
+      {#each stations as project (project.id)}
         <li
           data-testid="station"
           class="flex items-center gap-4 rounded-box border border-base-content/10 bg-base-100 px-4 py-3"
@@ -52,7 +65,7 @@
 <!-- Table signs: only ever seen on paper, two to a page -->
 {#if data.event.owned}
   <div class="signs" aria-hidden="true">
-    {#each data.stations as project (project.id)}
+    {#each stations as project (project.id)}
       <article class="sign">
         <p class="sign-number">{project.station}</p>
         <p class="sign-name">{project.name}</p>

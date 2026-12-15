@@ -24,6 +24,7 @@ Flows to verify after major changes. **Most core flows are covered by e2e tests*
 - [ ] Once every project is scored the grading UI is replaced by the thank-you
 - [ ] Non-judge is refused the judging page
 - [ ] Assign expo stations; teams see their number and each judge is sent to a different start
+- [ ] A team can open its station full-screen as a table sign
 - [ ] Table signs print two to a page with nothing else on the sheet
 - [ ] Organizer sees judge standings and locks in the top 5 finalists
 

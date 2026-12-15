@@ -257,3 +257,10 @@ export function hueFor(seed: string): number {
   for (const ch of seed) h = (h * 31 + ch.codePointAt(0)!) % 360;
   return h;
 }
+
+/** Projects with a station, in table order. */
+export function byStation<T extends { station?: number | null }>(projects: T[]): T[] {
+  return projects
+    .filter((p) => p.station != null)
+    .sort((a, b) => (a.station ?? 0) - (b.station ?? 0));
+}
