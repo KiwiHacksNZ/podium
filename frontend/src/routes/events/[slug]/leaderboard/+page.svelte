@@ -36,6 +36,19 @@
   <span class="badge badge-sm badge-outline border-accent/60 text-accent">Judges' pick</span>
 {/snippet}
 
+{#snippet projectLinks(project: PageData["projects"][number])}
+  {#if project.repo || project.demo}
+    <div class="mt-1 flex gap-2">
+      {#if project.repo}
+        <a class="btn btn-secondary btn-xs" href={withHttpsIfMissing(project.repo)} target="_blank" rel="noopener noreferrer">Repo</a>
+      {/if}
+      {#if project.demo}
+        <a class="btn btn-primary btn-xs" href={withHttpsIfMissing(project.demo)} target="_blank" rel="noopener noreferrer">Demo</a>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
 <div class="mx-auto max-w-5xl px-4 pb-10">
   <div class="mb-6 text-center">
     <h1 class="text-3xl font-black tracking-tight">Leaderboard</h1>
@@ -78,14 +91,7 @@
             {#if places[i].tiebreak}
               <p class="text-xs text-base-content/60">{places[i].tiebreak}</p>
             {/if}
-            <div class="card-actions mt-1">
-              {#if project.repo}
-                <a class="btn btn-secondary btn-xs" href={withHttpsIfMissing(project.repo)} target="_blank" rel="noopener noreferrer">Repo</a>
-              {/if}
-              {#if project.demo}
-                <a class="btn btn-primary btn-xs" href={withHttpsIfMissing(project.demo)} target="_blank" rel="noopener noreferrer">Demo</a>
-              {/if}
-            </div>
+            {@render projectLinks(project)}
           </div>
         </article>
       {/each}
@@ -128,6 +134,7 @@
               {#if places[i].tiebreak}
                 <p class="text-xs text-base-content/60">{places[i].tiebreak}</p>
               {/if}
+              {@render projectLinks(project)}
             </div>
             <span class="shrink-0 text-lg font-black">
               <span data-testid="entry-points">{project.points}</span>
@@ -154,6 +161,7 @@
                   {/if}
                 </p>
                 <TeamMembers {project} />
+                {@render projectLinks(project)}
               </div>
             </li>
           {/each}
