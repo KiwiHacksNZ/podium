@@ -193,6 +193,8 @@ class ProjectCreate(SQLModel):
     ai_under_limit: bool | None = None
     event_id: UUID
     is_draft: bool = False
+    # The team ticked off the event's checklist. Checked on submit, not stored.
+    checklist_confirmed: bool = False
 
 
 class ProjectUpdate(SQLModel):
@@ -209,3 +211,5 @@ class ProjectUpdate(SQLModel):
     ai_under_limit: bool | None = None
     # Only False is honoured: a shipped project can't go back to being a draft.
     is_draft: bool | None = None
+    # See ProjectCreate. Only needed when shipping a draft.
+    checklist_confirmed: bool | None = None

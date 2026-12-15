@@ -264,3 +264,9 @@ export function byStation<T extends { station?: number | null }>(projects: T[]):
     .filter((p) => p.station != null)
     .sort((a, b) => (a.station ?? 0) - (b.station ?? 0));
 }
+
+/** An event's pre-submit checklist as separate items (stored one per line). */
+export function checklistItems(event?: { checklist?: string } | null): string[] {
+  const lines = (event?.checklist ?? "").split("\n").map((line) => line.trim());
+  return [...new Set(lines.filter(Boolean))];
+}

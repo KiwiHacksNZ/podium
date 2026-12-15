@@ -83,6 +83,14 @@ def validate_demo_field(demo: str | None, event: Event) -> None:
         raise HTTPException(status_code=422, detail="Demo URL is required for this event")
 
 
+def validate_checklist(confirmed: bool | None, event: Event) -> None:
+    """Raise 422 if the event has a checklist and the team hasn't confirmed it."""
+    if event.checklist.strip() and not confirmed:
+        raise HTTPException(
+            status_code=422, detail="Tick off the event's checklist before submitting"
+        )
+
+
 def validate_ai_declaration(
     declaration: str | None, under_limit: bool | None, event: Event
 ) -> None:
@@ -340,6 +348,7 @@ async def create_project(
     if not project.is_draft:
         validate_demo_field(project.demo, event)
         validate_ai_declaration(project.ai_declaration, project.ai_under_limit, event)
+        validate_checklist(project.checklist_confirmed, event)
 
     if user not in event.attendees:
         raise HTTPException(status_code=403, detail="Owner not part of event")
@@ -382,6 +391,8 @@ async def join_project(
         select(Project)
         .where(func.upper(Project.join_code) == join_code.upper())
         .options(selectinload(Project.collaborators))
+        # Two people joining at once mustn't both take the last place
+        .with_for_update()
     )
     project = await scalar_one_or_none(session, stmt)
     if not project:
@@ -398,6 +409,17 @@ async def join_project(
     event = await scalar_one_or_none(session, stmt)
     if not event or user not in event.attendees:
         raise BAD_ACCESS
+    if event.projects_locked and not project.is_draft:
+        raise HTTPException(
+            status_code=403,
+            detail="Judging has started, so this team can't take new members",
+        )
+    team_size = 1 + len(project.collaborators)
+    if event.max_team_size is not None and team_size >= event.max_team_size:
+        raise HTTPException(
+            status_code=400,
+            detail=f"This team is full (the limit is {event.max_team_size})",
+        )
 
     project.collaborators.append(user)
     await session.commit()
@@ -537,7 +559,10 @@ async def update_project(
         raise PROJECT_LOCKED
 
     update_data = project_update.model_dump(exclude_unset=True, exclude_none=True)
+    confirmed = update_data.pop("checklist_confirmed", None)
     if update_data.pop("is_draft", None) is False:
+        if project.is_draft:
+            validate_checklist(confirmed, event)
         project.is_draft = False
     project.sqlmodel_update(update_data)
     # Checked against the project as it will be after this update; nothing is

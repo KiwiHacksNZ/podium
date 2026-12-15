@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { EventsService } from "$lib/client/sdk.gen";
   import type {
-    UserAttendee,
+    EventAttendee,
     ProjectPrivate,
     EventPublic,
     EventPrivate,
@@ -17,6 +17,7 @@
   import StageTimeline from "./StageTimeline.svelte";
   import RoundSwitches from "./RoundSwitches.svelte";
   import EventTheme from "./EventTheme.svelte";
+  import SubmissionRules from "./SubmissionRules.svelte";
   import JudgesTable from "./JudgesTable.svelte";
   import StationsPanel from "./StationsPanel.svelte";
   import JudgingPanel from "./JudgingPanel.svelte";
@@ -36,7 +37,7 @@
   let { event }: Props = $props();
 
   // Admin state
-  let attendees = $state<UserAttendee[]>([]);
+  let attendees = $state<EventAttendee[]>([]);
   let adminLeaderboard = $state<ProjectPrivate[]>([]);
   let votes = $state<VoteResponse[]>([]);
   let voteAudit = $state<VoteAuditResponse[]>([]);
@@ -199,6 +200,9 @@
       />
 
       <EventTheme {event} />
+
+      <!-- Pre-submit checklist and team limit -->
+      <SubmissionRules {event} />
 
       <!-- Attendees Table -->
       <AttendeesTable {attendees} onRemoveAttendee={removeAttendee} {event} />

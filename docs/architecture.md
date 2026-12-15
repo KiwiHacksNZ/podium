@@ -16,7 +16,7 @@ Podium is a judging platform for Kiwihacks hackathons. Attendees select an offic
 Core entities:
 
 - **User** — email, display_name, first_name, is_superadmin, is_admin
-- **Event** — name, slug, theme, phase, judging_open, voting_open, judge_code, feature_flags_csv, repo_validation, demo_validation, require_address
+- **Event** — name, slug, theme, phase, judging_open, voting_open, judge_code, feature_flags_csv, repo_validation, demo_validation, require_address, checklist, max_team_size
 - **Project** — name, repo, image_url, demo, owner_id, event_id, points, is_finalist, is_draft, station, validation_status, validation_message
 - **Vote** — voter_id, project_id, event_id, rank (unique on voter+project, and on voter+event+rank)
 - **JudgeScore** — judge_id, project_id, event_id, originality/technicality/theme/usability (unique on judge+project)
@@ -60,6 +60,12 @@ Key rules:
 - **All official events are equal** — no UI distinction between flagship and satellites
 - **Past series are read-only** — users can view but not edit old projects
 - **Past events** — organisers flip "Past event" in the admin panel to move an event off the main lists and onto `/past-events`, grouped by series
+
+## Submission Rules
+
+Organisers can set two optional rules from the admin panel's Submission rules card. `checklist` (one item per line) must be ticked off before a project is submitted or a draft is shipped; the API only checks `checklist_confirmed`, and doesn't store it. `max_team_size` caps a team, owner included, when someone uses a join code. Nobody can join a submitted team once judging starts.
+
+The Attendees card shows how many people are on a team that has submitted, and who still needs chasing.
 
 ## AI Declaration
 

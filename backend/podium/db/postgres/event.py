@@ -70,6 +70,11 @@ class Event(SQLModel, table=True):
     # wrote less than AI_CODE_LIMIT_PERCENT of the code
     require_ai_declaration: bool = Field(default=False)
 
+    # Things teams must tick off before submitting, one per line. Empty = no checklist.
+    checklist: str = Field(default="")
+    # Most people allowed on a team, owner included. NULL = no limit.
+    max_team_size: int | None = Field(default=None)
+
     # Set by the organizer once the event is over: moves it off the main event
     # lists and onto the public past-events archive.
     is_past: bool = Field(default=False)
@@ -175,6 +180,8 @@ class EventPublic(SQLModel):
     # Expose validation config so the frontend can drive instant warnings
     repo_validation: str
     demo_validation: str
+    checklist: str = ""
+    max_team_size: int | None = None
 
 
 class EventPrivate(EventPublic):
@@ -200,6 +207,8 @@ class EventUpdate(SQLModel):
     demo_links_optional: bool | None = None
     require_ysws_pii: bool | None = None
     require_ai_declaration: bool | None = None
+    checklist: str | None = Field(default=None, max_length=2000)
+    max_team_size: int | None = Field(default=None, ge=1, le=100)
     repo_validation: str | None = None
     demo_validation: str | None = None
     custom_validator: str | None = None

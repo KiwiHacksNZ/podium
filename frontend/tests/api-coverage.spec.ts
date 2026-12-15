@@ -343,6 +343,7 @@ test.describe('API coverage — PROJECTS router', () => {
 	}, testInfo) => {
 		const event = await createTestEvent(authedApi, { name: unique('Join', testInfo) });
 		await attendEvent(authedApi, event.id);
+		await setEventPhase(authedApi, event.id, 'submission'); // submitted teams close once judging starts
 		const project = await createProject(authedApi, {
 			name: unique('Join P', testInfo),
 			description: '',

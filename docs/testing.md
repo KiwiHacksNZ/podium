@@ -29,6 +29,7 @@ Tests create users on-the-fly via `/users/` endpoint, then get a JWT via `/verif
 | `admin.spec.ts` | Admin panel: phase change, attendee removal, leaderboard badges |
 | `judging.spec.ts` | Judge scoring, finalist lock-in, ranked ballot, weighted leaderboard |
 | `locking.spec.ts` | Submitted projects lock once judging starts; latecomers still get in |
+| `submission-rules.spec.ts` | Pre-submit checklist, team limit, who hasn't submitted |
 | `stations.spec.ts` | Expo stations: numbering, swaps, judge routes and groups, late arrivals |
 | `permissions.spec.ts` | Owner vs non-owner vs unauthenticated access |
 | `api-coverage.spec.ts` | API contract tests (one test per endpoint) |

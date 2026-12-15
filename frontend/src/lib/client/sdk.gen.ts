@@ -189,7 +189,7 @@ export class EventsService {
     
     /**
      * Get Event Attendees
-     * Get attendees of an event.
+     * Get attendees of an event, and whether each has submitted a project.
      */
     public static getEventAttendeesEventsAdminEventIdAttendeesGet<ThrowOnError extends boolean = false>(options: OptionsLegacyParser<GetEventAttendeesEventsAdminEventIdAttendeesGetData, ThrowOnError>) {
         return (options?.client ?? client).get<GetEventAttendeesEventsAdminEventIdAttendeesGetResponse, GetEventAttendeesEventsAdminEventIdAttendeesGetError, ThrowOnError>({

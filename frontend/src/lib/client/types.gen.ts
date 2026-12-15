@@ -34,6 +34,18 @@ export type CreateVotes = {
     event: string;
 };
 
+export type EventAttendee = {
+    id: string;
+    email: string;
+    display_name: string;
+    first_name: string;
+    last_name: string;
+    judge_email?: (string | null);
+    project_status?: 'submitted' | 'draft' | 'none';
+};
+
+export type project_status = 'submitted' | 'draft' | 'none';
+
 export type EventCreate = {
     name: string;
     description?: string;
@@ -66,6 +78,8 @@ export type EventPrivate = {
     finalist_count: number;
     repo_validation: string;
     demo_validation: string;
+    checklist?: string;
+    max_team_size?: (number | null);
     owner_id: string;
     custom_validator: (string | null);
     judge_code?: (string | null);
@@ -93,6 +107,8 @@ export type EventPublic = {
     finalist_count: number;
     repo_validation: string;
     demo_validation: string;
+    checklist?: string;
+    max_team_size?: (number | null);
 };
 
 export type EventSeriesCreate = {
@@ -121,6 +137,8 @@ export type EventUpdate = {
     demo_links_optional?: (boolean | null);
     require_ysws_pii?: (boolean | null);
     require_ai_declaration?: (boolean | null);
+    checklist?: (string | null);
+    max_team_size?: (number | null);
     repo_validation?: (string | null);
     demo_validation?: (string | null);
     custom_validator?: (string | null);
@@ -302,6 +320,8 @@ export type PastEvent = {
     finalist_count: number;
     repo_validation: string;
     demo_validation: string;
+    checklist?: string;
+    max_team_size?: (number | null);
     series: string;
     series_name: string;
 };
@@ -328,6 +348,7 @@ export type ProjectCreate = {
     ai_under_limit?: (boolean | null);
     event_id: string;
     is_draft?: boolean;
+    checklist_confirmed?: boolean;
 };
 
 /**
@@ -400,6 +421,7 @@ export type ProjectUpdate = {
     ai_declaration?: (string | null);
     ai_under_limit?: (boolean | null);
     is_draft?: (boolean | null);
+    checklist_confirmed?: (boolean | null);
 };
 
 export type RedeemJudgeCode = {
@@ -447,6 +469,8 @@ export type SuperadminEventUpdate = {
     demo_links_optional?: (boolean | null);
     require_ysws_pii?: (boolean | null);
     require_ai_declaration?: (boolean | null);
+    checklist?: (string | null);
+    max_team_size?: (number | null);
     repo_validation?: (string | null);
     demo_validation?: (string | null);
     custom_validator?: (string | null);
@@ -776,7 +800,7 @@ export type GetEventAttendeesEventsAdminEventIdAttendeesGetData = {
     };
 };
 
-export type GetEventAttendeesEventsAdminEventIdAttendeesGetResponse = (Array<UserAttendee>);
+export type GetEventAttendeesEventsAdminEventIdAttendeesGetResponse = (Array<EventAttendee>);
 
 export type GetEventAttendeesEventsAdminEventIdAttendeesGetError = (HTTPValidationError);
 

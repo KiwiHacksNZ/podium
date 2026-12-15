@@ -7,7 +7,7 @@ and can remove attendees.
 
 from datetime import datetime
 from secrets import randbelow
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Path
@@ -50,6 +50,11 @@ class UserAttendee(BaseModel):
     last_name: str
     # Only set for code-only judges, whose `email` is an unroutable placeholder.
     judge_email: str | None = None
+
+
+class EventAttendee(UserAttendee):
+    # Whether they're on a team that has submitted, so organizers know who to chase
+    project_status: Literal["submitted", "draft", "none"] = "none"
 
 
 class VoteResponse(BaseModel):
@@ -186,16 +191,32 @@ async def get_event_attendees(
     event_id: Annotated[UUID, Path(title="Event ID")],
     user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
-) -> list[UserAttendee]:
-    """Get attendees of an event."""
+) -> list[EventAttendee]:
+    """Get attendees of an event, and whether each has submitted a project."""
     event = await get_owned_event(event_id, user, session, selectinload(Event.attendees))
+    projects = await scalar_all(
+        session,
+        select(Project)
+        .where(Project.event_id == event_id)
+        .options(selectinload(Project.collaborators)),
+    )
+    submitted: set[UUID] = set()
+    drafting: set[UUID] = set()
+    for project in projects:
+        team = drafting if project.is_draft else submitted
+        team.update([project.owner_id, *project.collaborator_ids])
     return [
-        UserAttendee(
+        EventAttendee(
             id=a.id,
             email=a.email,
             display_name=a.display_name,
             first_name=a.first_name,
             last_name=a.last_name,
+            project_status="submitted"
+            if a.id in submitted
+            else "draft"
+            if a.id in drafting
+            else "none",
         )
         for a in event.attendees
     ]
