@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { ProjectsService } from "$lib/client/sdk.gen";
+  import { keepScreenAwake } from "$lib/wake-lock";
   import type { PageData } from "./$types";
 
   // A table sign for events without a printer: the team leaves this up on a
@@ -23,27 +24,12 @@
   }
 
   onMount(() => {
-    // Best effort: unsupported or refused (e.g. low battery) just means the
-    // screen dims as usual. The browser drops the lock whenever the tab is
-    // hidden, so ask again on return.
-    let lock: WakeLockSentinel | undefined;
-    async function stayAwake() {
-      if (document.visibilityState !== "visible") return;
-      try {
-        lock = await navigator.wakeLock?.request("screen");
-      } catch {
-        // Nothing to do
-      }
-    }
-    stayAwake();
-    document.addEventListener("visibilitychange", stayAwake);
-
+    const letScreenSleep = keepScreenAwake();
     const poll = setInterval(refresh, 30_000);
 
     return () => {
-      document.removeEventListener("visibilitychange", stayAwake);
+      letScreenSleep();
       clearInterval(poll);
-      lock?.release().catch(() => {});
     };
   });
 </script>

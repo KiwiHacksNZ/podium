@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { page } from "$app/state";
   import { EventsService } from "$lib/client/sdk.gen";
   import { byStation } from "$lib/misc";
+  import StationProjector from "$lib/components/StationProjector.svelte";
   import TeamMembers from "$lib/components/TeamMembers.svelte";
   import type { PageData } from "./$types";
 
@@ -9,6 +11,9 @@
 
   // svelte-ignore state_referenced_locally
   let stations = $state(data.stations);
+
+  // In the URL so the venue's projector laptop can open or bookmark it directly
+  const projecting = $derived(page.url.searchParams.has("projector"));
 
   // Left up on a projector during the expo, so pick up moves and late projects.
   // If the wifi drops, keep showing the last list rather than an error page.
@@ -28,14 +33,27 @@
   });
 </script>
 
+{#if projecting}
+  <StationProjector eventName={data.event.name} {stations} closeHref={page.url.pathname} />
+{/if}
+
 <div class="no-print mx-auto max-w-6xl px-4 pb-10">
   <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-3xl font-black tracking-tight">Find your station</h1>
-    {#if data.event.owned && stations.length > 0}
-      <button class="btn btn-outline btn-sm" onclick={() => window.print()}>
-        Print table signs
-      </button>
-    {/if}
+    <div class="flex flex-wrap gap-2">
+      <a
+        class="btn btn-primary btn-sm"
+        href="?projector"
+        onclick={() => document.documentElement.requestFullscreen?.().catch(() => {})}
+      >
+        Projector mode
+      </a>
+      {#if data.event.owned && stations.length > 0}
+        <button class="btn btn-outline btn-sm" onclick={() => window.print()}>
+          Print table signs
+        </button>
+      {/if}
+    </div>
   </div>
 
   {#if stations.length === 0}

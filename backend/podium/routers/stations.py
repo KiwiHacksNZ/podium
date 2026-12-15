@@ -86,13 +86,16 @@ class JudgeRouteUpdate(BaseModel):
 
 
 async def _shipped(session: AsyncSession, event_id: UUID) -> list[Project]:
-    """Shipped projects in the order stations are first handed out: by team, the
-    way judges and attendees look each other up."""
-    return await scalar_all(
+    """Shipped projects in the order stations are first handed out: A-Z by the
+    name people know them by, which is how the projector lists them too."""
+    projects = await scalar_all(
         session,
-        select(Project)
-        .where(Project.event_id == event_id, Project.is_draft.is_(False))
-        .order_by(Project.team_name == "", Project.team_name, Project.name, Project.id),
+        select(Project).where(
+            Project.event_id == event_id, Project.is_draft.is_(False)
+        ),
+    )
+    return sorted(
+        projects, key=lambda p: ((p.team_name or p.name).lower(), p.name.lower(), p.id)
     )
 
 

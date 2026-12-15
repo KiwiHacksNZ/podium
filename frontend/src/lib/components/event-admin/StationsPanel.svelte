@@ -130,7 +130,7 @@
       <h2 class="card-title">Expo stations</h2>
       {#if assigned}
         <a class="link link-hover text-sm" href="/events/{event.slug}/stations">
-          Station list and table signs &rarr;
+          Station list and projector mode &rarr;
         </a>
       {/if}
     </div>
@@ -141,6 +141,11 @@
       <p class="text-sm text-base-content/70">
         Give every submitted project a numbered table. Teams see their number, and
         judges are told which station to visit next.
+        {#if projects.length > 0}
+          {projects.length === 1
+            ? "1 project is in, so you'll need one table."
+            : `${projects.length} projects are in, so label your tables 1 to ${projects.length}.`}
+        {/if}
       </p>
       <div>
         <button

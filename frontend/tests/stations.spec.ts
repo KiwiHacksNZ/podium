@@ -92,6 +92,7 @@ test.describe('Expo stations', () => {
 
 			// Organizer numbers the tables, then swaps two of them
 			await authedPage.goto(`/events/${event.slug}`);
+			await expect(authedPage.getByText('label your tables 1 to 4')).toBeVisible();
 			await authedPage.getByRole('button', { name: 'Assign stations' }).click();
 			const first = authedPage.getByLabel('Station for Project 01');
 			await expect(first).toHaveValue('1');
@@ -133,6 +134,15 @@ test.describe('Expo stations', () => {
 			await teamPage.goto(`/events/${event.slug}/stations`);
 			await expect(teamPage.getByTestId('station').first()).toContainText('Project 03');
 			await expect(teamPage.getByRole('button', { name: 'Print table signs' })).toHaveCount(0);
+
+			// Projector mode lists by name, so a swapped team is still easy to find
+			await teamPage.getByRole('link', { name: 'Projector mode' }).click();
+			const entries = teamPage.getByTestId('projector-entry');
+			await expect(entries).toHaveCount(4);
+			await expect(entries.first()).toHaveText(/3\s*Project 01/);
+			for (const entry of await entries.all()) await expect(entry).toBeInViewport({ ratio: 1 });
+			await teamPage.getByRole('link', { name: 'Close' }).click();
+			await expect(teamPage.getByTestId('projector')).toHaveCount(0);
 			await teamPage.context().close();
 
 			// The judge is sent to their start, then on to the next table
