@@ -1,10 +1,11 @@
 <script lang="ts">
   import AiDeclarationFields from "./AiDeclarationFields.svelte";
+  import SubmitChecklist from "./SubmitChecklist.svelte";
   import { untrack } from "svelte";
   import { EventsService, ProjectsService } from "$lib/client/sdk.gen";
   import type { ProjectCreate, EventPublic } from "$lib/client";
   import { toast } from "svelte-sonner";
-  import { customInvalidateAll, handleError, withHttpsIfMissing } from "$lib/misc";
+  import { checklistItems, customInvalidateAll, handleError, withHttpsIfMissing } from "$lib/misc";
   import { asyncClick } from "$lib/actions/asyncClick";
   import Modal from "$lib/components/Modal.svelte";
   import { isValidItchUrl, isValidRepoUrl, isValidGitUrl } from "$lib/validation";
@@ -42,6 +43,9 @@
     preselectedEvent || events.find((e) => e.id === project.event_id)
   );
   let demoLinksOptional = $derived(selectedEvent?.demo_links_optional || false);
+  const checklist = $derived(checklistItems(selectedEvent));
+  let ticked = $state<string[]>([]);
+  const checklistDone = $derived(checklist.every((item) => ticked.includes(item)));
 
   // Instant warnings driven by each event's validation config (non-blocking, user can bypass).
   // "itch" events warn if demo isn't a valid itch.io URL; repo settings warn for configured host shape.
@@ -75,9 +79,14 @@
   }
 
   async function createProject(is_draft = false) {
+    if (!is_draft && !checklistDone) {
+      toast.error("Tick off the checklist before you submit");
+      return;
+    }
     const payload: ProjectCreate = {
       ...project,
       is_draft,
+      checklist_confirmed: checklistDone,
       image_url: withHttpsIfMissing(project.image_url),
       demo: withHttpsIfMissing(project.demo),
       repo: withHttpsIfMissing(project.repo),
@@ -105,6 +114,7 @@
       event_id: "",
       hours_spent: 0,
     };
+    ticked = [];
     await customInvalidateAll();
 
     // Call the callback if provided (for auto-progression in SignupWizard)
@@ -281,6 +291,10 @@
       class="input input-bordered w-full"
       min="0"
     />
+
+    {#if checklist.length}
+      <SubmitChecklist items={checklist} bind:ticked />
+    {/if}
 
     <button
       class="btn btn-accent btn-lg mt-4 btn-block hover:btn-xl transition-all duration-300"

@@ -382,6 +382,14 @@
             </p>
           {/if}
 
+          {#if currentEvent.max_team_size}
+            <p class="mb-6 -mt-2 text-base-content/80">
+              <span class="font-semibold">Team limit:</span>
+              {currentEvent.max_team_size}
+              {currentEvent.max_team_size === 1 ? "person" : "people"}
+            </p>
+          {/if}
+
           <div class="grid grid-cols-1 gap-4">
             <button class="btn btn-primary btn-lg" onclick={goToCreateProject}>
               <svg

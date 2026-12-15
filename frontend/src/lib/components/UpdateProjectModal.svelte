@@ -1,9 +1,10 @@
 <script lang="ts">
   import AiDeclarationFields from "./AiDeclarationFields.svelte";
+  import SubmitChecklist from "./SubmitChecklist.svelte";
   import { EventsService, ProjectsService } from "$lib/client/sdk.gen";
   import type { EventPublic, ProjectPublic } from "$lib/client";
   import { toast } from "svelte-sonner";
-  import { customInvalidateAll, handleError, withHttpsIfMissing } from "$lib/misc";
+  import { checklistItems, customInvalidateAll, handleError, withHttpsIfMissing } from "$lib/misc";
   import { asyncClick } from "$lib/actions/asyncClick";
   import type { ProjectPrivate, ProjectUpdate } from "$lib/client/types.gen";
   import { onMount } from "svelte";
@@ -50,6 +51,9 @@
     events.find((e) => e.id === preselectedProject.event_id),
   );
   let demoLinksOptional = $derived(selectedEvent?.demo_links_optional || false);
+  const checklist = $derived(checklistItems(selectedEvent));
+  let ticked = $state<string[]>([]);
+  const checklistDone = $derived(checklist.every((item) => ticked.includes(item)));
 
   const emptyProjectUpdate: ProjectUpdate = {
     name: "",
@@ -101,9 +105,13 @@
   // });
 
   async function updateProject(ship = false) {
+    if (ship && !checklistDone) {
+      toast.error("Tick off the checklist before you submit");
+      return;
+    }
     const payload: ProjectUpdate = {
       ...preselectedProject,
-      ...(ship && { is_draft: false }),
+      ...(ship && { is_draft: false, checklist_confirmed: checklistDone }),
       image_url: withHttpsIfMissing(preselectedProject.image_url),
       demo: withHttpsIfMissing(preselectedProject.demo),
       repo: withHttpsIfMissing(preselectedProject.repo),
@@ -273,6 +281,9 @@
         />
 
         {#if preselectedProject.is_draft}
+          {#if checklist.length}
+            <SubmitChecklist items={checklist} bind:ticked />
+          {/if}
           <button class="btn btn-block mt-4 btn-accent" use:asyncClick={() => updateProject(true)}>
             Ship it!
           </button>

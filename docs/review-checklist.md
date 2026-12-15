@@ -31,6 +31,11 @@ Flows to verify after major changes. **Most core flows are covered by e2e tests*
 
 - [ ] Once judging starts, a team can't edit or delete a submitted project, but a latecomer can still submit
 
+## Submission Rules
+- [ ] Set a checklist and team limit; teams can't submit until every item is ticked
+- [ ] A full team refuses new members, and so does a submitted team once judging starts
+- [ ] The Attendees card lists who hasn't submitted and copies their emails
+
 ## Voting (✅ E2E tested)
 - [ ] Judging and attendee voting can be open at the same time, and either alone
 - [ ] Navigate to event ranking page ✅
