@@ -116,8 +116,8 @@ settings.validators.register(
             "allowed_hosts",
             default="",
         ),
-        # Public address of this API, used in uploaded image links. Empty uses the
-        # address the request came in on.
+        # Public address of this API, used in image links and the sign-in
+        # callback. Empty uses the address the request came in on.
         Validator(
             "public_api_url",
             default="",
