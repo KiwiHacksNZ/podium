@@ -36,13 +36,15 @@ Events move through phases in order: `draft` → `submission` → `judging` → 
 | `hidden` | Kept out of `/events/official`; a direct link still resolves |
 | `draft` | Listed publicly, but not yet accepting submissions |
 | `submission` | Users can join and submit projects |
-| `judging` | Submissions closed; judges are scoring |
+| `judging` | Submitted projects locked, latecomers still allowed; judges are scoring |
 | `voting` | Finalists picked; attendees are ranking |
 | `closed` | Leaderboard visible |
 
 The phase controls visibility and the leaderboard, and tells everyone where the event is up to. It does **not** gate the two rounds — those are separate booleans on the event, `judging_open` and `voting_open`, flipped independently from the admin panel's Rounds switches (`PATCH /events/admin/{id}`). Judges can still be scoring while attendees vote, or either round can run on its own.
 
 The phase is changed by the event owner via the admin panel UI or `PATCH /events/admin/{id}`.
+
+Once judging starts (the phase reaches `judging`, or `judging_open` is on), submitted projects are locked: owners can't edit or delete them. Latecomers can still create a project or ship a draft, which then locks too. To let a team fix something, close the judging round and move the event back to `submission`.
 
 ## Project Drafts
 

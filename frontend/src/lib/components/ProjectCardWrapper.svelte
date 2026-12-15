@@ -223,10 +223,19 @@
       {:else}
         <span class="btn btn-sm btn-disabled">Demo</span>
       {/if}
-      <button class="btn btn-sm btn-outline" onclick={() => editModal?.openModal()}>
-        {project.is_draft ? "Finish & ship" : "Edit"}
+      <button
+        class="btn btn-sm btn-outline"
+        disabled={project.is_locked}
+        onclick={() => editModal?.openModal()}
+      >
+        {project.is_draft ? "Finish & ship" : project.is_locked ? "Locked" : "Edit"}
       </button>
     </div>
+    {#if project.is_locked}
+      <p class="text-xs text-base-content/60">
+        Judging has started, so submitted projects can't be changed.
+      </p>
+    {/if}
 
     {#if (isOwner || currentCollaborator) && collaboratorEntries.length > 0}
       <div class="border-t border-base-content/10 pt-3">

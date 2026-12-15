@@ -133,6 +133,17 @@ class Event(SQLModel, table=True):
         """Ballot size: every attendee ranks up to MAX_RANK projects."""
         return MAX_RANK
 
+    @property
+    def projects_locked(self) -> bool:
+        """Submitted projects can't change once judging has started, so every judge
+        scores the same thing. Either signal counts: rounds and phase move
+        independently. Drafts aren't covered, which is how latecomers get in."""
+        return self.judging_open or self.phase in {
+            EventPhase.JUDGING,
+            EventPhase.VOTING,
+            EventPhase.CLOSED,
+        }
+
     @computed_field
     @property
     def is_deleted(self) -> bool:
