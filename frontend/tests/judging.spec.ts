@@ -11,6 +11,7 @@ import { test, expect } from './fixtures/auth';
 import { unique } from './utils/data';
 import {
 	adminGetVotes,
+	adminGetVoteSuspicion,
 	adminLockFinalists,
 	attendEvent,
 	createProject,
@@ -308,6 +309,10 @@ test.describe('Ranked ballot', () => {
 			for (const project of picks) {
 				expect(votedProjectIds).toContain(project.id);
 			}
+
+			// A normal full ballot isn't suspicious
+			const suspicion = await adminGetVoteSuspicion(authedApi, event.id);
+			expect(await suspicion.json()).toEqual([]);
 		} finally {
 			await attendeePage.context().close();
 			await attendee.authedApi.dispose();

@@ -689,24 +689,6 @@ async def get_event_vote_suspicion(
             )
         )
 
-    burst_rows = (
-        await session.exec(
-            select(Vote.voter_id, func.count(Vote.id))
-            .where(Vote.event_id == event_id)
-            .group_by(Vote.voter_id, func.date_trunc("minute", Vote.created_at))
-            .having(func.count(Vote.id) >= 3)
-        )
-    ).all()
-    for voter_id, count in burst_rows:
-        findings.append(
-            VoteSuspicionResponse(
-                kind="vote_burst",
-                voter_id=voter_id,
-                count=count,
-                message=f"Voter cast {count} votes in one minute.",
-            )
-        )
-
     return findings
 
 

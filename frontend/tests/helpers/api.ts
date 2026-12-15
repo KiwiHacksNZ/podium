@@ -239,6 +239,11 @@ export async function adminGetVotes(api: APIRequestContext, eventId: string) {
 	return response;
 }
 
+export async function adminGetVoteSuspicion(api: APIRequestContext, eventId: string) {
+	const response = await api.get(`${API_URL}/events/admin/${eventId}/vote-suspicion`);
+	return response;
+}
+
 export async function adminGetReferrals(api: APIRequestContext, eventId: string) {
 	const response = await api.get(`${API_URL}/events/admin/${eventId}/referrals`);
 	return response;
