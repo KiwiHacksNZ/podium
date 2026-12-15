@@ -23,6 +23,7 @@ from jwt.exceptions import PyJWTError
 import httpx
 
 from podium.config import settings
+from podium.urls import public_url
 from podium.constants import BAD_AUTH
 from podium.validators.email import is_disposable_email
 from podium.validators.turnstile import require_turnstile
@@ -233,6 +234,11 @@ async def logout() -> Response:
     return response
 
 
+def _sso_redirect_uri(request: Request) -> str:
+    # Normalize 127.0.0.1 → localhost so the URI matches what's registered with OAuth provider.
+    return public_url(request, "auth/sso/callback").replace("127.0.0.1", "localhost")
+
+
 @router.get("/auth/sso")
 async def sso_login(request: Request) -> RedirectResponse:
     """Initiate OAuth login. Redirects the browser to the authorization page."""
@@ -246,9 +252,7 @@ async def sso_login(request: Request) -> RedirectResponse:
         expires_delta=timedelta(minutes=10),
         token_type="oauth_state",
     )
-    # Derived from request so it works in all environments without an env var.
-    # Normalize 127.0.0.1 → localhost so the URI matches what's registered with OAuth provider.
-    redirect_uri = str(request.base_url).replace("127.0.0.1", "localhost") + "auth/sso/callback"
+    redirect_uri = _sso_redirect_uri(request)
     params = urlencode({
         "client_id": settings.sso_client_id,
         "redirect_uri": redirect_uri,
@@ -296,7 +300,7 @@ async def sso_callback(
         if not OAUTH_TOKEN_URL or not OAUTH_ME_URL:
             raise HTTPException(status_code=501, detail="OAuth provider URLs are not configured")
         async with httpx.AsyncClient() as hc:
-            redirect_uri = str(request.base_url).replace("127.0.0.1", "localhost") + "auth/sso/callback"
+            redirect_uri = _sso_redirect_uri(request)
             token_resp = await hc.post(OAUTH_TOKEN_URL, data={
                 "client_id": settings.sso_client_id,
                 "client_secret": settings.sso_client_secret,

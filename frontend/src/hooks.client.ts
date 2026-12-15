@@ -3,8 +3,6 @@ import type { ServerInit } from "@sveltejs/kit";
 import { client } from "$lib/client/sdk.gen";
 import { getAuthenticatedUser, validateToken } from "$lib/user.svelte";
 import { addAirtableHits } from "$lib/airtable-hits.svelte";
-// @ts-ignore
-import { PUBLIC_API_URL } from "$env/static/public";
 import { env } from "$env/dynamic/public";
 
 // If you don't want to use Session Replay, remove the `Replay` integration,
@@ -45,7 +43,7 @@ globalThis.fetch = async (
 };
 
 client.setConfig({
-  baseUrl: PUBLIC_API_URL,
+  baseUrl: env.PUBLIC_API_URL,
   credentials: "include",
   headers: {
     Authorization: `Bearer ${getAuthenticatedUser().access_token}`,

@@ -358,6 +358,7 @@ export type ProjectPrivate = {
     event_id: string;
     event_name?: string;
     event_slug?: string;
+    is_locked?: boolean;
     validation_status: string;
     validation_message: string;
 };

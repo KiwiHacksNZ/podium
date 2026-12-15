@@ -32,6 +32,7 @@ import {
 	createProject,
 	createTestEvent,
 	deleteProject,
+	setEventPhase,
 	getAttendingEvents,
 	getCurrentUser,
 	getEvent,
@@ -297,6 +298,8 @@ test.describe('API coverage — PROJECTS router', () => {
 	test('PUT + DELETE /projects/{id} enforce ownership', async ({ authedApi }, testInfo) => {
 		const event = await createTestEvent(authedApi, { name: unique('Mutate', testInfo) });
 		await attendEvent(authedApi, event.id);
+		// Test events start in voting, when submitted projects are locked
+		await setEventPhase(authedApi, event.id, 'submission');
 		const project = await createProject(authedApi, {
 			name: unique('Mutate P', testInfo),
 			description: 'orig',

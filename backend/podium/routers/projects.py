@@ -36,6 +36,7 @@ from podium.routers.auth import get_current_user
 from podium.limiter import limiter
 from podium.cache import cache_delete
 from podium.stations import seat_late_project
+from podium.urls import public_url
 from podium.validators import itch, repo as repo_validator, CUSTOM_VALIDATORS
 from podium.validators.base import ValidationResult
 from podium.constants import (
@@ -70,6 +71,12 @@ IMAGE_FORMAT_EXTENSIONS = {
 }
 
 
+PROJECT_LOCKED = HTTPException(
+    status_code=403,
+    detail="Judging has started, so submitted projects can't be changed",
+)
+
+
 def validate_demo_field(demo: str | None, event: Event) -> None:
     """Raise 422 if demo is required but missing."""
     if not event.demo_links_optional and not (demo and demo.strip()):
@@ -92,10 +99,6 @@ def validate_ai_declaration(
             status_code=422,
             detail=f"Say whether AI wrote less than {AI_CODE_LIMIT_PERCENT}% of your code",
         )
-
-
-def _public_project_image_url(request: Request, filename: str) -> str:
-    return f"{str(request.base_url).rstrip('/')}/project-images/{filename}"
 
 
 def _downscale_project_image(destination: Path, image_format: str) -> None:
@@ -310,6 +313,7 @@ async def get_projects(
             update={
                 "event_name": p.event.name if p.event else "",
                 "event_slug": p.event.slug if p.event else "",
+                "is_locked": bool(p.event and p.event.projects_locked and not p.is_draft),
             }
         )
         for p in all_projects
@@ -409,7 +413,7 @@ async def upload_project_image(
 ):
     """Upload a project thumbnail image and return its durable public URL."""
     filename = await _save_project_image(file)
-    return {"url": _public_project_image_url(request, filename)}
+    return {"url": public_url(request, f"project-images/{filename}")}
 
 
 @router.delete("/{project_id}/collaborators/{user_id}")
@@ -529,6 +533,8 @@ async def update_project(
     event = await session.get(Event, project.event_id)
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
+    if event.projects_locked and not project.is_draft:
+        raise PROJECT_LOCKED
 
     update_data = project_update.model_dump(exclude_unset=True, exclude_none=True)
     if update_data.pop("is_draft", None) is False:
@@ -566,6 +572,16 @@ async def delete_project(
     )
     if not project or (project.owner_id != user.id and not can_remove_any_project):
         raise BAD_ACCESS
+
+    # Platform admins can still clear out spam or test entries mid-event
+    event = await session.get(Event, project.event_id)
+    if (
+        event
+        and event.projects_locked
+        and not project.is_draft
+        and not can_remove_any_project
+    ):
+        raise PROJECT_LOCKED
 
     await session.delete(project)
     await session.commit()

@@ -29,6 +29,8 @@ Flows to verify after major changes. **Most core flows are covered by e2e tests*
 - [ ] Table signs print two to a page with nothing else on the sheet
 - [ ] Organizer sees judge standings and locks in the top 5 finalists
 
+- [ ] Once judging starts, a team can't edit or delete a submitted project, but a latecomer can still submit
+
 ## Voting (✅ E2E tested)
 - [ ] Judging and attendee voting can be open at the same time, and either alone
 - [ ] Navigate to event ranking page ✅

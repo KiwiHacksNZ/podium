@@ -1,5 +1,6 @@
 // import adapter from '@sveltejs/adapter-static';
-import adapter from "@sveltejs/adapter-vercel";
+import vercel from "@sveltejs/adapter-vercel";
+import node from "@sveltejs/adapter-node";
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -14,7 +15,8 @@ const config = {
     // 	precompress: false,
     // 	strict: true
     // }),
-    adapter: adapter({ runtime: 'nodejs22.x' }),
+    // Vercel hosts production; the Dockerfile builds a plain Node server instead
+    adapter: process.env.BUILD_TARGET === 'node' ? node() : vercel({ runtime: 'nodejs22.x' }),
     alias: {
       $lib: "src/lib",
     },

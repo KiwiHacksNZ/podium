@@ -544,12 +544,18 @@
             </div>
 
             <div class="space-y-3">
-              <button
-                class="btn btn-primary btn-lg btn-block sm:btn-wide"
-                onclick={() => updateProjectModal?.openModal()}
-              >
-                Edit Your Project
-              </button>
+              {#if userProject()?.is_locked}
+                <p class="text-base-content/70">
+                  Judging has started, so submitted projects can't be changed.
+                </p>
+              {:else}
+                <button
+                  class="btn btn-primary btn-lg btn-block sm:btn-wide"
+                  onclick={() => updateProjectModal?.openModal()}
+                >
+                  Edit Your Project
+                </button>
+              {/if}
             </div>
           </div>
         {/if}

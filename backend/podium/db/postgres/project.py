@@ -173,6 +173,8 @@ class ProjectPrivate(ProjectPublic):
     # including events the user no longer attends
     event_name: str = ""
     event_slug: str = ""
+    # Also filled in by /projects/mine: submitted, and judging has started
+    is_locked: bool = False
     validation_status: str
     validation_message: str
 
