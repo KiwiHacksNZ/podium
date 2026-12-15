@@ -1,9 +1,9 @@
 <script lang="ts">
   // @ts-ignore
-  import { PUBLIC_API_URL } from "$env/static/public";
+  import { env } from "$env/dynamic/public";
 
   const isDev = import.meta.env.DEV;
-  const isLocalBackend = PUBLIC_API_URL.includes("localhost") || PUBLIC_API_URL.includes("127.0.0.1");
+  const isLocalBackend = env.PUBLIC_API_URL.includes("localhost") || env.PUBLIC_API_URL.includes("127.0.0.1");
   const showWarning = isDev && !isLocalBackend;
 </script>
 
