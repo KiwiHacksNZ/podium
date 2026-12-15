@@ -3,7 +3,8 @@
   import { env } from "$env/dynamic/public";
 
   const isDev = import.meta.env.DEV;
-  const isLocalBackend = env.PUBLIC_API_URL.includes("localhost") || env.PUBLIC_API_URL.includes("127.0.0.1");
+  const apiUrl = env.PUBLIC_API_URL ?? "";
+  const isLocalBackend = apiUrl.includes("localhost") || apiUrl.includes("127.0.0.1");
   const showWarning = isDev && !isLocalBackend;
 </script>
 
