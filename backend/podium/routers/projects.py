@@ -35,6 +35,7 @@ from podium.authz import has_admin_permission
 from podium.routers.auth import get_current_user
 from podium.limiter import limiter
 from podium.cache import cache_delete
+from podium.teams import add_teammate
 from podium.stations import seat_late_project
 from podium.urls import public_url
 from podium.validators import itch, repo as repo_validator, CUSTOM_VALIDATORS
@@ -398,9 +399,6 @@ async def join_project(
     if not project:
         raise HTTPException(status_code=404, detail="No project found")
 
-    if user.id == project.owner_id or user in project.collaborators:
-        raise HTTPException(status_code=400, detail="User is already a collaborator or owner")
-
     stmt = (
         select(Event)
         .where(Event.id == project.event_id)
@@ -414,14 +412,7 @@ async def join_project(
             status_code=403,
             detail="Judging has started, so this team can't take new members",
         )
-    team_size = 1 + len(project.collaborators)
-    if event.max_team_size is not None and team_size >= event.max_team_size:
-        raise HTTPException(
-            status_code=400,
-            detail=f"This team is full (the limit is {event.max_team_size})",
-        )
-
-    project.collaborators.append(user)
+    await add_teammate(session, event, project, user)
     await session.commit()
     return {"message": "Successfully joined project"}
 
@@ -450,7 +441,8 @@ async def remove_project_collaborator(
         session,
         select(Project)
         .where(Project.id == project_id)
-        .options(selectinload(Project.collaborators)),
+        .options(selectinload(Project.collaborators))
+        .with_for_update(),
     )
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -483,7 +475,8 @@ async def transfer_project_owner(
         session,
         select(Project)
         .where(Project.id == project_id)
-        .options(selectinload(Project.collaborators)),
+        .options(selectinload(Project.collaborators))
+        .with_for_update(),
     )
     if not project or project.owner_id != user.id:
         raise BAD_ACCESS

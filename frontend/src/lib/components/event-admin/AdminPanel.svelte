@@ -3,6 +3,7 @@
   import { EventsService } from "$lib/client/sdk.gen";
   import type {
     EventAttendee,
+    EventTeams,
     ProjectPrivate,
     EventPublic,
     EventPrivate,
@@ -12,6 +13,7 @@
     VoteSuspicionResponse,
   } from "$lib/client/types.gen";
   import LoadingSpinner from "$lib/components/LoadingSpinner.svelte";
+  import TeamEditor from "./TeamEditor.svelte";
   import AttendeesTable from "./AttendeesTable.svelte";
   import AdminLeaderboard from "./AdminLeaderboard.svelte";
   import StageTimeline from "./StageTimeline.svelte";
@@ -37,6 +39,7 @@
   let { event }: Props = $props();
 
   // Admin state
+  let teamData = $state<EventTeams>();
   let attendees = $state<EventAttendee[]>([]);
   let adminLeaderboard = $state<ProjectPrivate[]>([]);
   let votes = $state<VoteResponse[]>([]);
@@ -56,10 +59,11 @@
     }
   });
 
-  async function loadAdminData() {
-    loading = true;
+  async function loadAdminData(showSpinner = true) {
+    loading = showSpinner;
     try {
       const [
+        teamsResult,
         attendeesResult,
         leaderboardResult,
         votesResult,
@@ -68,6 +72,7 @@
         referralsResult,
       ] =
         await Promise.all([
+          EventsService.getEventTeams({ path: { event_id: event.id } }),
           EventsService.getEventAttendeesEventsAdminEventIdAttendeesGet({
             path: { event_id: event.id },
             throwOnError: false,
@@ -93,6 +98,9 @@
             throwOnError: false,
           }),
         ]);
+
+      if (teamsResult.error) handleError(teamsResult.error);
+      else teamData = teamsResult.data;
 
       if (attendeesResult.error) handleError(attendeesResult.error);
       else attendees = attendeesResult.data || [];
@@ -203,6 +211,10 @@
 
       <!-- Pre-submit checklist and team limit -->
       <SubmissionRules {event} />
+
+      {#if teamData}
+        <TeamEditor {event} {attendees} {teamData} onChange={() => loadAdminData(false)} />
+      {/if}
 
       <!-- Attendees Table -->
       <AttendeesTable {attendees} onRemoveAttendee={removeAttendee} {event} />

@@ -248,7 +248,7 @@ test.describe('Ranked ballot', () => {
 				r.ok(),
 			{ timeout: 10000 }
 		);
-		await authedPage.getByRole('combobox').selectOption('voting');
+		await authedPage.getByRole('combobox', { name: 'Set stage' }).selectOption('voting');
 		await phasePatched;
 
 		const attendee = await createUserAndGetToken(

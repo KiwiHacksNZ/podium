@@ -123,6 +123,11 @@ export type EventSeriesPublic = {
     is_current: boolean;
 };
 
+export type EventTeams = {
+    teams: Array<ProjectTeam>;
+    changes: Array<TeamChange>;
+};
+
 /**
  * Request body for updating an event (PATCH semantics — all fields optional).
  */
@@ -407,6 +412,14 @@ export type ProjectPublic = {
     collaborator_display_names?: Array<(string)>;
 };
 
+export type ProjectTeam = {
+    id: string;
+    name: string;
+    is_draft: boolean;
+    owner: TeamMember;
+    collaborators: Array<TeamMember>;
+};
+
 /**
  * Request body for updating a project. All fields optional.
  */
@@ -477,6 +490,34 @@ export type SuperadminEventUpdate = {
     feature_flags_csv?: (string | null);
     owner_email?: (string | null);
     slug?: (string | null);
+};
+
+/**
+ * Organiser edits. Keep the history even if a project is later deleted.
+ */
+export type TeamChange = {
+    id?: string;
+    event_id: string;
+    project_id: string;
+    project_name: string;
+    actor_id: string;
+    actor_name: string;
+    member_id: string;
+    member_name: string;
+    action: string;
+    created_at?: string;
+};
+
+export type TeamEdit = {
+    member_id: string;
+    action: 'add' | 'remove';
+};
+
+export type action = 'add' | 'remove';
+
+export type TeamMember = {
+    id: string;
+    name: string;
 };
 
 /**
@@ -958,6 +999,28 @@ export type GetEventReferralsEventsAdminEventIdReferralsGetData = {
 export type GetEventReferralsEventsAdminEventIdReferralsGetResponse = (Array<ReferralResponse>);
 
 export type GetEventReferralsEventsAdminEventIdReferralsGetError = (HTTPValidationError);
+
+export type GetEventTeamsData = {
+    path: {
+        event_id: string;
+    };
+};
+
+export type GetEventTeamsResponse = (EventTeams);
+
+export type GetEventTeamsError = (HTTPValidationError);
+
+export type EditProjectTeamData = {
+    body: TeamEdit;
+    path: {
+        event_id: string;
+        project_id: string;
+    };
+};
+
+export type EditProjectTeamResponse = (TeamChange);
+
+export type EditProjectTeamError = (HTTPValidationError);
 
 export type ListOfficialEventsEventsOfficialGetResponse = (Array<EventPublic>);
 

@@ -331,6 +331,7 @@ async def score_project(
         session,
         select(Project)
         .where(Project.id == project_id)
+        .with_for_update(read=True)  # Serialize eligibility checks with team edits
         .options(selectinload(Project.collaborators)),
     )
     if not project:

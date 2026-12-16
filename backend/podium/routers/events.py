@@ -251,6 +251,7 @@ async def vote(
         stmt = (
             select(Project)
             .where(Project.id == project_id)
+            .with_for_update(read=True)  # Serialize eligibility checks with team edits
             .options(selectinload(Project.collaborators))
         )
         project = await scalar_one_or_none(session, stmt)

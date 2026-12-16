@@ -28,6 +28,7 @@ from podium.db.postgres import (
     ProjectPrivate,
     Vote,
     VoteAuditLog,
+    TeamChange,
     Referral,
     JudgeScore,
     get_session,
@@ -37,6 +38,7 @@ from podium.db.postgres import (
 from podium.routers.auth import get_current_user
 from podium.constants import BAD_ACCESS, FINALIST_COUNT, EventPhase
 from podium.cache import cache_delete
+from podium.teams import add_teammate
 from podium.stations import start_late_judge
 
 router = APIRouter(prefix="/events/admin", tags=["events"])
@@ -728,3 +730,122 @@ async def get_event_referrals(
         ReferralResponse(id=r.id, content=r.content, user_id=r.user_id, event_id=r.event_id)
         for r in referrals
     ]
+
+
+class TeamMember(BaseModel):
+    id: UUID
+    name: str
+
+
+class ProjectTeam(BaseModel):
+    id: UUID
+    name: str
+    is_draft: bool
+    owner: TeamMember
+    collaborators: list[TeamMember]
+
+
+class EventTeams(BaseModel):
+    teams: list[ProjectTeam]
+    changes: list[TeamChange]
+
+
+class TeamEdit(BaseModel):
+    member_id: UUID
+    action: Literal["add", "remove"]
+
+
+@router.get("/{event_id}/teams", operation_id="getEventTeams")
+async def get_event_teams(
+    event_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> EventTeams:
+    """Include drafts and former attendees so organisers can correct their teams."""
+    event = await get_owned_event(
+        event_id,
+        user,
+        session,
+        selectinload(Event.projects).selectinload(Project.owner),
+        selectinload(Event.projects).selectinload(Project.collaborators),
+    )
+    changes = await scalar_all(
+        session,
+        select(TeamChange)
+        .where(TeamChange.event_id == event_id)
+        .order_by(TeamChange.created_at.desc()),
+    )
+
+    def member(person: User) -> TeamMember:
+        return TeamMember(id=person.id, name=person.display_name or person.email)
+
+    return EventTeams(
+        teams=[
+            ProjectTeam(
+                id=p.id,
+                name=p.name,
+                is_draft=p.is_draft,
+                owner=member(p.owner),
+                collaborators=[member(c) for c in p.collaborators],
+            )
+            for p in sorted(event.projects, key=lambda p: p.name.casefold())
+        ],
+        changes=changes,
+    )
+
+
+@router.post("/{event_id}/teams/{project_id}", operation_id="editProjectTeam")
+async def edit_project_team(
+    event_id: UUID,
+    project_id: UUID,
+    edit: TeamEdit,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> TeamChange:
+    """Organisers can correct membership even when submissions are locked."""
+    event = await get_owned_event(
+        event_id, user, session, selectinload(Event.attendees)
+    )
+    project = await scalar_one_or_none(
+        session,
+        select(Project)
+        .where(Project.id == project_id, Project.event_id == event_id)
+        .options(selectinload(Project.collaborators))
+        .with_for_update()
+        .execution_options(populate_existing=True),
+    )
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if edit.member_id == project.owner_id:
+        raise HTTPException(
+            status_code=400, detail="The project owner cannot be changed here"
+        )
+
+    if edit.action == "add":
+        member = next((a for a in event.attendees if a.id == edit.member_id), None)
+        if not member:
+            raise HTTPException(
+                status_code=400, detail="Only event attendees can join a team"
+            )
+        await add_teammate(session, event, project, member)
+    else:
+        member = next(
+            (c for c in project.collaborators if c.id == edit.member_id), None
+        )
+        if not member:
+            raise HTTPException(status_code=404, detail="Collaborator not found")
+        project.collaborators.remove(member)
+
+    change = TeamChange(
+        event_id=event_id,
+        project_id=project_id,
+        project_name=project.name,
+        actor_id=user.id,
+        actor_name=user.display_name or user.email,
+        member_id=member.id,
+        member_name=member.display_name or member.email,
+        action=edit.action,
+    )
+    session.add(change)
+    await session.commit()
+    return change

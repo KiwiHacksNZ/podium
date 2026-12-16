@@ -34,6 +34,7 @@ from podium.db.postgres.judge_score import (
     JudgeScorePublic,
     JudgeScoreUpsert,
 )
+from podium.db.postgres.team_change import TeamChange
 from podium.db.postgres.vote_audit import VoteAuditLog
 from podium.db.postgres.referral import Referral
 from podium.db.postgres.magic_link import MagicLink
@@ -79,6 +80,7 @@ __all__ = [
     # Vote & Referral
     "Vote",
     "VoteAuditLog",
+    "TeamChange",
     # Judging
     "JudgeScore",
     "JudgeScorePublic",

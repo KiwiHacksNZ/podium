@@ -21,7 +21,7 @@ test.describe('Admin Panel', () => {
 		await attendeesLoaded;
 
 		// The select is the unambiguous phase control (timeline steps are harder to target reliably)
-		const phaseSelect = authedPage.getByRole('combobox');
+		const phaseSelect = authedPage.getByRole('combobox', { name: 'Set stage' });
 		await expect(phaseSelect).toBeVisible({ timeout: 10000 });
 		await expect(phaseSelect).toHaveValue('voting'); // test events start in voting phase
 
