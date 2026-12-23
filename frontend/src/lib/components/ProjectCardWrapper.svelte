@@ -189,6 +189,12 @@
       </a>
     {/if}
 
+    {#if project.is_draft && project.validation_status === "warning" && project.validation_message}
+      <div class="alert alert-warning text-sm" data-testid="draft-repo-warning">
+        <span>{project.validation_message}</span>
+      </div>
+    {/if}
+
     <p class="line-clamp-2 text-sm text-base-content/75">
       {project.description || "No description yet."}
     </p>

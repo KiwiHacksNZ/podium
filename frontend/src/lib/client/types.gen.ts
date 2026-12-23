@@ -415,6 +415,7 @@ export type ProjectPublic = {
 export type ProjectTeam = {
     id: string;
     name: string;
+    repo: string;
     is_draft: boolean;
     owner: TeamMember;
     collaborators: Array<TeamMember>;
@@ -455,6 +456,17 @@ export type ReferralResponse = {
  * ENDS   - alternate judges start at the first and last station and walk inwards
  */
 export type RouteLayout = 'spread' | 'ends';
+
+export type RuruProject = {
+    id: string;
+    name: string;
+    repo_url: (string | null);
+};
+
+export type RuruProjects = {
+    projects: Array<RuruProject>;
+    synced_at: string;
+};
 
 export type StationProject = {
     id: string;
@@ -814,6 +826,88 @@ export type IssueTestMagicLinkAuthTestMagicLinkPostResponse = (TestMagicLink);
 
 export type IssueTestMagicLinkAuthTestMagicLinkPostError = (HTTPValidationError);
 
+export type ListOfficialEventsEventsOfficialGetResponse = (Array<EventPublic>);
+
+export type ListOfficialEventsEventsOfficialGetError = unknown;
+
+export type ListPastEventsEventsPastGetResponse = (Array<PastEvent>);
+
+export type ListPastEventsEventsPastGetError = unknown;
+
+export type GetEventEndpointEventsEventIdGetData = {
+    path: {
+        event_id: string;
+    };
+};
+
+export type GetEventEndpointEventsEventIdGetResponse = (EventPublic);
+
+export type GetEventEndpointEventsEventIdGetError = (HTTPValidationError);
+
+export type GetAttendingEventsEventsGetResponse = (UserEvents);
+
+export type GetAttendingEventsEventsGetError = unknown;
+
+export type AttendEventEventsEventIdAttendPostData = {
+    path: {
+        event_id: string;
+    };
+};
+
+export type AttendEventEventsEventIdAttendPostResponse = (unknown);
+
+export type AttendEventEventsEventIdAttendPostError = (HTTPValidationError);
+
+export type VoteEventsVotePostData = {
+    body: CreateVotes;
+};
+
+export type VoteEventsVotePostResponse = (unknown);
+
+export type VoteEventsVotePostError = (HTTPValidationError);
+
+export type GetEventProjectsEventsEventIdProjectsGetData = {
+    path: {
+        event_id: string;
+    };
+    query: {
+        /**
+         * Include non-finalists while voting is open
+         */
+        all_projects?: boolean;
+        /**
+         * Sort by points if true
+         */
+        leaderboard: boolean;
+    };
+};
+
+export type GetEventProjectsEventsEventIdProjectsGetResponse = (Array<ProjectPublic>);
+
+export type GetEventProjectsEventsEventIdProjectsGetError = (HTTPValidationError);
+
+export type GetAtIdEventsIdSlugGetData = {
+    path: {
+        slug: string;
+    };
+};
+
+export type GetAtIdEventsIdSlugGetResponse = (string);
+
+export type GetAtIdEventsIdSlugGetError = (HTTPValidationError);
+
+export type CreateTestEventEventsTestCreatePostData = {
+    body: TestEventCreate;
+};
+
+export type CreateTestEventEventsTestCreatePostResponse = (EventPublic);
+
+export type CreateTestEventEventsTestCreatePostError = (HTTPValidationError);
+
+export type CleanupTestDataEventsTestCleanupPostResponse = (unknown);
+
+export type CleanupTestDataEventsTestCleanupPostError = unknown;
+
 export type GetEventAdminEventsAdminEventIdGetData = {
     path: {
         event_id: string;
@@ -1021,88 +1115,6 @@ export type EditProjectTeamData = {
 export type EditProjectTeamResponse = (TeamChange);
 
 export type EditProjectTeamError = (HTTPValidationError);
-
-export type ListOfficialEventsEventsOfficialGetResponse = (Array<EventPublic>);
-
-export type ListOfficialEventsEventsOfficialGetError = unknown;
-
-export type ListPastEventsEventsPastGetResponse = (Array<PastEvent>);
-
-export type ListPastEventsEventsPastGetError = unknown;
-
-export type GetEventEndpointEventsEventIdGetData = {
-    path: {
-        event_id: string;
-    };
-};
-
-export type GetEventEndpointEventsEventIdGetResponse = (EventPublic);
-
-export type GetEventEndpointEventsEventIdGetError = (HTTPValidationError);
-
-export type GetAttendingEventsEventsGetResponse = (UserEvents);
-
-export type GetAttendingEventsEventsGetError = unknown;
-
-export type AttendEventEventsEventIdAttendPostData = {
-    path: {
-        event_id: string;
-    };
-};
-
-export type AttendEventEventsEventIdAttendPostResponse = (unknown);
-
-export type AttendEventEventsEventIdAttendPostError = (HTTPValidationError);
-
-export type VoteEventsVotePostData = {
-    body: CreateVotes;
-};
-
-export type VoteEventsVotePostResponse = (unknown);
-
-export type VoteEventsVotePostError = (HTTPValidationError);
-
-export type GetEventProjectsEventsEventIdProjectsGetData = {
-    path: {
-        event_id: string;
-    };
-    query: {
-        /**
-         * Include non-finalists while voting is open
-         */
-        all_projects?: boolean;
-        /**
-         * Sort by points if true
-         */
-        leaderboard: boolean;
-    };
-};
-
-export type GetEventProjectsEventsEventIdProjectsGetResponse = (Array<ProjectPublic>);
-
-export type GetEventProjectsEventsEventIdProjectsGetError = (HTTPValidationError);
-
-export type GetAtIdEventsIdSlugGetData = {
-    path: {
-        slug: string;
-    };
-};
-
-export type GetAtIdEventsIdSlugGetResponse = (string);
-
-export type GetAtIdEventsIdSlugGetError = (HTTPValidationError);
-
-export type CreateTestEventEventsTestCreatePostData = {
-    body: TestEventCreate;
-};
-
-export type CreateTestEventEventsTestCreatePostResponse = (EventPublic);
-
-export type CreateTestEventEventsTestCreatePostError = (HTTPValidationError);
-
-export type CleanupTestDataEventsTestCleanupPostResponse = (unknown);
-
-export type CleanupTestDataEventsTestCleanupPostError = unknown;
 
 export type GetStationsEventsAdminEventIdStationsGetData = {
     path: {
@@ -1320,6 +1332,16 @@ export type ValidateProjectProjectsValidatePostData = {
 export type ValidateProjectProjectsValidatePostResponse = (ValidationResult);
 
 export type ValidateProjectProjectsValidatePostError = (HTTPValidationError);
+
+export type GetRuruProjectsData = {
+    path: {
+        event_id_or_slug: string;
+    };
+};
+
+export type GetRuruProjectsResponse = (RuruProjects);
+
+export type GetRuruProjectsError = (HTTPValidationError);
 
 export type ListAllEventsSuperadminEventsGetData = {
     query?: {

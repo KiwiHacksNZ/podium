@@ -12,6 +12,7 @@
   import { asyncClick } from "$lib/actions/asyncClick";
   import { Turnstile } from "svelte-turnstile";
   import { env } from "$env/dynamic/public";
+  import { rememberRedirect, sameSitePath, takeRememberedRedirect } from "$lib/redirect";
   // rest is the extra props passed to the component
   let { ...rest } = $props();
 
@@ -138,7 +139,10 @@
       await validateToken(data.access_token);
       toast("Login successful");
 
-      const target = redirectUrl && redirectUrl.trim() !== "" ? redirectUrl : "/";
+      // The emailed link carries the redirect itself; SSO returns without one,
+      // so fall back to what we remembered before leaving for the provider.
+      const remembered = takeRememberedRedirect();
+      const target = sameSitePath(redirectUrl) || remembered || "/";
       await goto(target);
     } finally {
       isVerifying = false;
@@ -149,10 +153,20 @@
   onMount(() => {
     const urlParams = new URLSearchParams(window.location.hash.slice(1));
     const token = urlParams.get("token");
-    redirectUrl = urlParams.get("redirect") ?? "";
+    // The emailed link puts the redirect in the fragment; an invite sends people
+    // here with it in the query string.
+    redirectUrl =
+      urlParams.get("redirect") ??
+      new URLSearchParams(window.location.search).get("redirect") ??
+      "";
     if (token) {
       window.history.replaceState({}, "", window.location.pathname);
       verifyMagicLink(token);
+    } else if (sameSitePath(redirectUrl)) {
+      rememberRedirect(redirectUrl);
+    } else {
+      // A plain visit to sign in must not inherit an old invite
+      takeRememberedRedirect();
     }
   });
 

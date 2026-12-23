@@ -30,6 +30,7 @@
       .filter((a) => a.id !== team?.owner.id && !team?.collaborators.some((c) => c.id === a.id))
       .sort((a, b) => a.display_name.localeCompare(b.display_name)),
   );
+  const noRepo = $derived(teamData.teams.filter((t) => !t.repo));
   const emails = $derived(new Map(attendees.map((a) => [a.id, a.email])));
 
   async function edit(action: "add" | "remove", memberId: string) {
@@ -62,6 +63,15 @@
       <p class="text-sm text-base-content/70">
         Correct a team even after judging starts. Removing a teammate keeps them in the event.
       </p>
+      {#if noRepo.length}
+        <div class="alert alert-warning block text-sm" data-testid="teams-without-repo">
+          <p class="font-medium">
+            {noRepo.length} of {teamData.teams.length}
+            {teamData.teams.length === 1 ? "team has" : "teams have"} no repo
+          </p>
+          <p class="break-words">{noRepo.map((t) => t.name).join(", ")}</p>
+        </div>
+      {/if}
       <select
         class="select select-bordered w-full"
         aria-label="Select project"
