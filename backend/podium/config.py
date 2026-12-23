@@ -102,6 +102,11 @@ settings.validators.register(
             "github_token",
             default="",
         ),
+        # Bearer token for Ruru to read teams and repos. Empty disables the route (404).
+        Validator(
+            "ruru_token",
+            default="",
+        ),
         # Read-only database endpoint for production replicas.
         # Default "" means the consuming code (db/postgres/base.py) falls back to database_url.
         Validator(

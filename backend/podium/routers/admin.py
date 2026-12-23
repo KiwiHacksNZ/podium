@@ -740,6 +740,7 @@ class TeamMember(BaseModel):
 class ProjectTeam(BaseModel):
     id: UUID
     name: str
+    repo: str
     is_draft: bool
     owner: TeamMember
     collaborators: list[TeamMember]
@@ -784,6 +785,7 @@ async def get_event_teams(
             ProjectTeam(
                 id=p.id,
                 name=p.name,
+                repo=p.repo,
                 is_draft=p.is_draft,
                 owner=member(p.owner),
                 collaborators=[member(c) for c in p.collaborators],

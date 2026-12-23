@@ -27,6 +27,7 @@ from podium.db.postgres import (
 )
 from podium.constants import BAD_AUTH, BAD_ACCESS, MAX_RANK, Slug, EventPhase
 from podium.cache import cache_get, cache_set, cache_delete
+from podium.teams import attendance_blocker
 from podium.db.postgres.queries import (
     get_active_event,
     get_current_series_slug,
@@ -165,10 +166,6 @@ async def attend_event(
     session: Annotated[AsyncSession, Depends(get_session)],
 ):
     """Attend an official event by ID."""
-    active_series = await get_current_series_slug(session)
-    if not active_series:
-        raise HTTPException(status_code=400, detail="No active event series configured")
-
     stmt = (
         select(Event)
         .where(Event.id == event_id)
@@ -178,11 +175,9 @@ async def attend_event(
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
-    if active_series not in event.feature_flags_list:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Event is not part of the active series (expected {active_series!r} in {event.feature_flags_list!r})",
-        )
+    blocker = await attendance_blocker(session, event)
+    if blocker:
+        raise HTTPException(status_code=400, detail=blocker)
 
     if user in event.attendees:
         return {"message": "Already attending this event", "event_id": str(event.id)}

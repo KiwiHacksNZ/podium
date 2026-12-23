@@ -38,6 +38,10 @@ Optional but important:
   5000/hour. Only affects GitHub; GitLab and Codeberg are checked
   unauthenticated with far looser limits, and Bitbucket shares the 60/hour
   anonymous cap but is rarely used.
+- `PODIUM_RURU_TOKEN` (optional): bearer token that lets Ruru read each event's
+  teams and repos from `GET /api/v1/events/{id or slug}/projects`. Empty leaves
+  the route returning 404. Use the same value in Ruru. Draft repos are checked
+  now, so `PODIUM_GITHUB_TOKEN` matters more on the day.
 - Frontend `PUBLIC_SENTRY_DSN` in Vercel
 
 Required frontend variables in Vercel:

@@ -48,7 +48,11 @@ Once judging starts (the phase reaches `judging`, or `judging_open` is on), subm
 
 ## Project Drafts
 
-A project saved as a draft only needs a name. It gets a join code straight away so the team can form, but stays out of the showcase, judging, voting, finalists and ballot sizing until the owner ships it (`PUT /projects/{id}` with `is_draft: false`). Shipping is one-way, and is when the demo requirement and background validation kick in.
+A project saved as a draft only needs a name. It gets a join code straight away so the team can form, but stays out of the showcase, judging, voting, finalists and ballot sizing until the owner ships it (`PUT /projects/{id}` with `is_draft: false`). Shipping is one-way, and is when the demo requirement kicks in. The home screen's "Start a team" makes a draft from just a team name and an optional repo. A draft's repo, if it has one, is checked in the background like a shipped one (private or mistyped links show as a warning on the card), but demos are never checked on a draft.
+
+Joining a team by code also joins the event, under the same active-series rule as `POST /events/{id}/attend` (`attendance_blocker` in `podium/teams.py`), after the team-full and lock checks pass. An invite opened while signed out goes to `/login?redirect=...`; the redirect is kept in `sessionStorage` across SSO, and only paths on this site are accepted.
+
+**Ruru feed.** `GET /api/v1/events/{id or slug}/projects` returns every team (drafts too) as `id`, `name` and `repo_url`, with `Authorization: Bearer` compared to `PODIUM_RURU_TOKEN` in constant time. No names, emails or join codes, and no AI results: those stay in Ruru. Unset token means 404.
 
 ## Event Series
 
