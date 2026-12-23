@@ -35,7 +35,7 @@ from podium.authz import has_admin_permission
 from podium.routers.auth import get_current_user
 from podium.limiter import limiter
 from podium.cache import cache_delete
-from podium.teams import add_teammate
+from podium.teams import add_teammate, attendance_blocker
 from podium.stations import seat_late_project
 from podium.urls import public_url
 from podium.validators import itch, repo as repo_validator, CUSTOM_VALIDATORS
@@ -76,6 +76,11 @@ PROJECT_LOCKED = HTTPException(
     status_code=403,
     detail="Judging has started, so submitted projects can't be changed",
 )
+
+
+def needs_validation(project: Project) -> bool:
+    """Drafts are only checked for their repo, and not at all without one."""
+    return not project.is_draft or bool(project.repo)
 
 
 def validate_demo_field(demo: str | None, event: Event) -> None:
@@ -266,13 +271,15 @@ async def _run_background_validation(project_id: UUID) -> None:
                             messages.append(result.message)
 
             # ── demo validation ──────────────────────────────────────────────────
-            if event.demo_validation == DemoValidation.ITCH and project.demo:
+            # Drafts only get the repo check: a team still building has no demo yet
+            check_demo = not project.is_draft
+            if check_demo and event.demo_validation == DemoValidation.ITCH and project.demo:
                 result = await itch.validate(project.demo)
                 if not result.valid:
                     all_valid = False
                     if result.message:
                         messages.append(result.message)
-            elif event.demo_validation == DemoValidation.CUSTOM and event.custom_validator:
+            elif check_demo and event.demo_validation == DemoValidation.CUSTOM and event.custom_validator:
                 module = CUSTOM_VALIDATORS.get(event.custom_validator)
                 if module and hasattr(module, "validate_demo"):
                     result = await module.validate_demo(project.demo)
@@ -371,12 +378,14 @@ async def create_project(
             "owner_id": user.id,
         },
     )
+    if not needs_validation(new_project):
+        new_project.validation_status = ValidationStatus.VALID
     session.add(new_project)
     await seat_late_project(session, new_project)
     await session.commit()
     await session.refresh(new_project)
 
-    if not new_project.is_draft:
+    if needs_validation(new_project):
         background_tasks.add_task(_run_background_validation, new_project.id)
     return {"id": str(new_project.id), "join_code": new_project.join_code}
 
@@ -405,7 +414,12 @@ async def join_project(
         .options(selectinload(Event.attendees))
     )
     event = await scalar_one_or_none(session, stmt)
-    if not event or user not in event.attendees:
+    if not event:
+        raise BAD_ACCESS
+    # An invite link is enough to take part: someone who hasn't pressed "Join
+    # this event" yet is added to it, under the same rule as that button.
+    needs_attending = user not in event.attendees
+    if needs_attending and await attendance_blocker(session, event):
         raise BAD_ACCESS
     if event.projects_locked and not project.is_draft:
         raise HTTPException(
@@ -413,6 +427,9 @@ async def join_project(
             detail="Judging has started, so this team can't take new members",
         )
     await add_teammate(session, event, project, user)
+    if needs_attending:
+        # After the team checks, so a full team never leaves a stray attendee
+        event.attendees.append(user)
     await session.commit()
     return {"message": "Successfully joined project"}
 
@@ -565,13 +582,15 @@ async def update_project(
         validate_ai_declaration(project.ai_declaration, project.ai_under_limit, event)
     await seat_late_project(session, project)
     # Reset to pending so the UI reflects that re-validation is in progress
-    project.validation_status = ValidationStatus.PENDING
+    project.validation_status = (
+        ValidationStatus.PENDING if needs_validation(project) else ValidationStatus.VALID
+    )
     project.validation_message = ""
 
     await session.commit()
     await session.refresh(project)
 
-    if not project.is_draft:
+    if needs_validation(project):
         background_tasks.add_task(_run_background_validation, project.id)
     return ProjectPublic.model_validate(project)
 
@@ -646,8 +665,8 @@ async def validate_project(
         raise HTTPException(status_code=404, detail="Project not found")
     if project.owner_id != user.id:
         raise BAD_ACCESS
-    if project.is_draft:
-        return ValidationResult(valid=True, message="Drafts are validated once shipped")
+    if not needs_validation(project):
+        return ValidationResult(valid=True, message="Nothing to check until a repo is linked")
 
     project.validation_status = ValidationStatus.PENDING
     project.validation_message = ""

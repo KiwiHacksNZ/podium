@@ -1050,6 +1050,21 @@ test.describe('API coverage — TEST endpoints', () => {
 		expect(event.description).toBe('with description');
 	});
 
+	test('GET /api/v1/events/{id}/projects needs the Ruru token', async ({ authedApi }, testInfo) => {
+		const event = await createTestEvent(authedApi, { name: unique('RuruFeed', testInfo) });
+		const anon = await apiRequest.newContext({ baseURL: 'http://127.0.0.1:8000' });
+		try {
+			expect((await anon.get(`/api/v1/events/${event.id}/projects`)).status()).toBe(401);
+			const ok = await anon.get(`/api/v1/events/${event.slug}/projects`, {
+				headers: { Authorization: 'Bearer test-ruru-token' }
+			});
+			expect(ok.status()).toBe(200);
+			expect(await ok.json()).toMatchObject({ projects: [] });
+		} finally {
+			await anon.dispose();
+		}
+	});
+
 	// POST /events/test/cleanup is intentionally NOT invoked here — it reaps
 	// data for every worker and would break parallel tests. It is covered by
 	// running it manually out of band or as a post-suite cleanup hook.

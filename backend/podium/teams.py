@@ -10,6 +10,20 @@ from podium.db.postgres import (
     Vote,
     scalar_one_or_none,
 )
+from podium.db.postgres.queries import get_current_series_slug
+
+
+async def attendance_blocker(session: AsyncSession, event: Event) -> str | None:
+    """Why nobody can attend this event right now, or None when they can.
+
+    One rule for the "Join this event" button and for joining a team by code.
+    """
+    active_series = await get_current_series_slug(session)
+    if not active_series:
+        return "No active event series configured"
+    if active_series not in event.feature_flags_list:
+        return f"Event is not part of the active series (expected {active_series!r} in {event.feature_flags_list!r})"
+    return None
 
 
 async def add_teammate(

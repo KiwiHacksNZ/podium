@@ -122,9 +122,9 @@ test.describe('Full User Journey', () => {
 
 		// Create projects as organizer via UI (wizard on home page)
 		// Test the full validation flow with a real playable itch.io game
-		// Wizard shows "Create New Project" button on the chooseProject step
-		await expect(organizerPage.getByRole('button', { name: /create new project/i })).toBeVisible({ timeout: 15000 });
-		await organizerPage.getByRole('button', { name: /create new project/i }).click();
+		// Wizard shows "Submit a finished project" button on the chooseProject step
+		await expect(organizerPage.getByRole('button', { name: /submit a finished project/i })).toBeVisible({ timeout: 15000 });
+		await organizerPage.getByRole('button', { name: /submit a finished project/i }).click();
 		await expect(organizerPage.locator('#project_name')).toBeVisible({ timeout: 10000 });
 		await organizerPage.locator('#project_name').fill(`Project Alpha ${timestamp}`);
 		await organizerPage.locator('#project_description').fill('First test project');
@@ -191,13 +191,13 @@ test.describe('Full User Journey', () => {
 
 		// Should show success message or project submission wizard
 		await expect(
-			attendeePage.getByText(/joined event|welcome|create.*project/i).first()
+			attendeePage.getByText(/joined event|welcome|start a team/i).first()
 		).toBeVisible({ timeout: 15000 });
 
 		// Create a project as attendee via wizard on home page with validation
-		// Wizard should already be showing "Create New Project" button
-		await expect(attendeePage.getByRole('button', { name: /create new project/i })).toBeVisible({ timeout: 15000 });
-		await attendeePage.getByRole('button', { name: /create new project/i }).click();
+		// Wizard should already be showing "Submit a finished project" button
+		await expect(attendeePage.getByRole('button', { name: /submit a finished project/i })).toBeVisible({ timeout: 15000 });
+		await attendeePage.getByRole('button', { name: /submit a finished project/i }).click();
 		await expect(attendeePage.locator('#project_name')).toBeVisible({ timeout: 10000 });
 		await attendeePage.locator('#project_name').fill(`Attendee Project ${timestamp}`);
 		await attendeePage.locator('#project_description').fill('Attendee test project');

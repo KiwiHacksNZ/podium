@@ -24,7 +24,7 @@ test.describe('Project Submission Wizard', () => {
 		// events. If one of those events is currentEvent, the wizard auto-validates instead
 		// of showing the choose step. Wait for the button; if the wizard already jumped to
 		// validateProject, dispatch popstate with #choose to bring it back.
-		const createButton = authedPage.getByRole('button', { name: /create.*project/i }).first();
+		const createButton = authedPage.getByRole('button', { name: /start a team/i }).first();
 		await createButton.waitFor({ state: 'visible', timeout: 12000 }).catch(async () => {
 			await authedPage.evaluate(() => {
 				history.pushState(null, '', '/#choose');
@@ -34,11 +34,12 @@ test.describe('Project Submission Wizard', () => {
 
 		// Should see project submission wizard with welcome message and action buttons
 		await expect(authedPage.getByRole('heading', { name: /welcome/i }).first()).toBeVisible({ timeout: 15000 });
-		await expect(authedPage.getByRole('button', { name: /create.*project/i })).toBeVisible({ timeout: 15000 });
-		await expect(authedPage.getByRole('button', { name: /join.*project/i })).toBeVisible({ timeout: 15000 });
+		await expect(authedPage.getByRole('button', { name: /start a team/i })).toBeVisible({ timeout: 15000 });
+		await expect(authedPage.getByRole('button', { name: /join a team/i })).toBeVisible({ timeout: 15000 });
+		await expect(authedPage.getByRole('button', { name: /submit a finished project/i })).toBeVisible({ timeout: 15000 });
 	});
 
-	test('should navigate to create project form', async ({ authedPage, authedApi }, testInfo) => {
+	test('should navigate to the start a team form', async ({ authedPage, authedApi }, testInfo) => {
 		const eventName = unique('Create Wizard', testInfo);
 
 		const event = await createTestEvent(authedApi, { name: eventName });
@@ -51,7 +52,7 @@ test.describe('Project Submission Wizard', () => {
 		await authedPage.reload();
 		await projectsMineResponse;
 
-		const createButton = authedPage.getByRole('button', { name: /create.*project/i }).first();
+		const createButton = authedPage.getByRole('button', { name: /start a team/i }).first();
 		await createButton.waitFor({ state: 'visible', timeout: 12000 }).catch(async () => {
 			await authedPage.evaluate(() => {
 				history.pushState(null, '', '/#choose');
@@ -59,8 +60,34 @@ test.describe('Project Submission Wizard', () => {
 			});
 		});
 
-		await authedPage.getByRole('button', { name: /create.*project/i }).click();
+		await authedPage.getByRole('button', { name: /start a team/i }).click();
 
+		// Just a name and an optional repo, not the whole submission form
+		await expect(authedPage.getByLabel('Team name')).toBeVisible({ timeout: 10000 });
+		await expect(authedPage.getByLabel(/GitHub repo/)).toBeVisible();
+		await expect(authedPage.locator('#project_name')).toHaveCount(0);
+	});
+
+	test('should still offer the full submission form for a finished project', async ({ authedPage, authedApi }, testInfo) => {
+		const event = await createTestEvent(authedApi, { name: unique('Finished Wizard', testInfo) });
+		await attendEvent(authedApi, event.id);
+
+		const projectsMineResponse = authedPage.waitForResponse(
+			(res) => res.url().includes('/projects/mine') && res.request().method() === 'GET',
+			{ timeout: 20000 }
+		);
+		await authedPage.reload();
+		await projectsMineResponse;
+
+		await authedPage.getByRole('button', { name: /start a team/i }).first()
+			.waitFor({ state: 'visible', timeout: 12000 }).catch(async () => {
+				await authedPage.evaluate(() => {
+					history.pushState(null, '', '/#choose');
+					window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+				});
+			});
+
+		await authedPage.getByRole('button', { name: /submit a finished project/i }).click();
 		await expect(authedPage.locator('#project_name, input[name="name"]').first()).toBeVisible({ timeout: 10000 });
 	});
 
@@ -77,7 +104,7 @@ test.describe('Project Submission Wizard', () => {
 		await authedPage.reload();
 		await projectsMineResponse;
 
-		await authedPage.getByRole('button', { name: /create.*project/i }).first()
+		await authedPage.getByRole('button', { name: /start a team/i }).first()
 			.waitFor({ state: 'visible', timeout: 12000 }).catch(async () => {
 				await authedPage.evaluate(() => {
 					history.pushState(null, '', '/#choose');
@@ -85,7 +112,7 @@ test.describe('Project Submission Wizard', () => {
 				});
 			});
 
-		await authedPage.getByRole('button', { name: /join.*project/i }).click();
+		await authedPage.getByRole('button', { name: /join a team/i }).click();
 
 		await expect(
 			authedPage.locator('input[placeholder*="code" i], #join_code').first()

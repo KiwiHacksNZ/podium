@@ -23,6 +23,8 @@
   import { ProjectsService, UsersService } from "$lib/client/sdk.gen";
   import AddressFields from "./AddressFields.svelte";
   import CreateProject from "./CreateProject.svelte";
+  import StartTeam from "./StartTeam.svelte";
+  import { toast } from "svelte-sonner";
   import UpdateProjectModal from "./UpdateProjectModal.svelte";
   import Modal from "./Modal.svelte";
   import { getAuthenticatedUser } from "$lib/user.svelte";
@@ -31,19 +33,21 @@
   type WizardStep =
     | "chooseProject"
     | "collectAddress"
+    | "startTeam"
     | "createProject"
     | "joinProject"
     | "validateProject"
     | "success";
 
   // Which step to go to after address collection
-  let postAddressStep = $state<"createProject" | "joinProject">("createProject");
+  let postAddressStep = $state<"startTeam" | "createProject" | "joinProject">("startTeam");
 
   // Map URL hash values to wizard steps
   const HASH_TO_STEP: Record<string, WizardStep> = {
     "": "chooseProject",
     "choose": "chooseProject",
     "address": "collectAddress",
+    "team": "startTeam",
     "create": "createProject",
     "join": "joinProject",
     "validate": "validateProject",
@@ -54,6 +58,7 @@
   const STEP_TO_HASH: Record<WizardStep, string> = {
     chooseProject: "choose",
     collectAddress: "address",
+    startTeam: "team",
     createProject: "create",
     joinProject: "join",
     validateProject: "validate",
@@ -209,6 +214,15 @@
     }
   });
 
+  function goToStartTeam() {
+    if (needsAddress) {
+      postAddressStep = "startTeam";
+      setStep("collectAddress");
+    } else {
+      setStep("startTeam");
+    }
+  }
+
   function goToCreateProject() {
     if (needsAddress) {
       postAddressStep = "createProject";
@@ -239,6 +253,16 @@
     setStep(postAddressStep);
   }
 
+  async function copyInviteLink(code: string) {
+    const path = `/projects/join?join_code=${encodeURIComponent(code)}`;
+    try {
+      await navigator.clipboard.writeText(new URL(path, window.location.origin).toString());
+      toast.success("Invite link copied");
+    } catch {
+      toast.error("Could not copy invite link");
+    }
+  }
+
   async function goToValidateProject() {
     validationState = "loading";
     setStep("validateProject");
@@ -249,6 +273,12 @@
       return;
     }
     if (project.is_draft) {
+      // A repo on a draft is checked in the background: give it a moment so a
+      // private or mistyped link shows up here rather than on a later visit
+      for (let i = 0; i < 6 && project.repo && userProject()?.validation_status === "pending"; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        await refetchProjects();
+      }
       validationState = "draft";
       return;
     }
@@ -391,7 +421,7 @@
           {/if}
 
           <div class="grid grid-cols-1 gap-4">
-            <button class="btn btn-primary btn-lg" onclick={goToCreateProject}>
+            <button class="btn btn-primary btn-lg" onclick={goToStartTeam}>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 class="h-6 w-6 mr-2"
@@ -406,7 +436,7 @@
                   d="M12 4v16m8-8H4"
                 />
               </svg>
-              Create New Project
+              Start a team
             </button>
 
             <button class="btn btn-outline btn-lg" onclick={goToJoinProject}>
@@ -424,7 +454,14 @@
                   d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
                 />
               </svg>
-              Join Existing Project
+              Join a team
+            </button>
+
+            <button
+              class="btn btn-ghost btn-sm text-base-content/60 hover:text-base-content"
+              onclick={goToCreateProject}
+            >
+              Submit a finished project
             </button>
           </div>
         </div>
@@ -447,6 +484,16 @@
             {addressSubmitting ? "Saving…" : "Save & Continue"}
           </button>
         </fieldset>
+      {:else if currentStep === "startTeam"}
+        <!-- Start a Team Step -->
+        <div class="mb-4">
+          <button class="btn btn-ghost btn-sm" onclick={goBack}>
+            ← Back
+          </button>
+        </div>
+        <h2 class="card-title text-xl mb-4">Start a team</h2>
+
+        <StartTeam event={currentEvent} onTeamStarted={handleProjectAction} />
       {:else if currentStep === "createProject"}
         <!-- Create Project Step -->
         <div class="mb-4">
@@ -454,7 +501,7 @@
             ← Back
           </button>
         </div>
-        <h2 class="card-title text-xl">Create Project</h2>
+        <h2 class="card-title text-xl">Submit a finished project</h2>
 
         <CreateProject
           onProjectCreated={handleProjectAction}
@@ -467,7 +514,7 @@
             ← Back
           </button>
         </div>
-        <h2 class="card-title text-xl mb-4">Join Project</h2>
+        <h2 class="card-title text-xl mb-4">Join a team</h2>
 
         <JoinProject onProjectJoined={handleProjectAction} />
       {:else if currentStep === "validateProject"}
@@ -489,15 +536,43 @@
         {:else if validationState === "draft"}
           <div class="text-center py-8 space-y-6">
             <div>
-              <h1 class="text-3xl font-bold mb-4">Draft saved</h1>
+              <h1 class="text-3xl font-bold mb-4">{userProject()?.team_name || userProject()?.name}</h1>
               <p class="text-base-content/70">
-                "<span class="font-semibold">{userProject()?.name}</span>" isn't submitted yet —
-                judges and voters won't see it until you ship it.
+                Your team is set up. Judges and voters won't see it until you finish and ship it.
               </p>
             </div>
             <div>
               <p class="text-sm text-base-content/70 mb-2">Teammates can join with this code:</p>
               <p class="font-mono text-2xl font-bold tracking-widest">{userProject()?.join_code}</p>
+              <button
+                class="btn btn-outline btn-sm mt-3"
+                onclick={() => copyInviteLink(userProject()?.join_code ?? "")}
+              >
+                Copy invite link
+              </button>
+            </div>
+            <div class="text-sm">
+              {#if userProject()?.repo}
+                <p class="text-base-content/70">
+                  Repo:
+                  <a
+                    href={userProject()?.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="link break-all">{userProject()?.repo}</a
+                  >
+                </p>
+                {#if userProject()?.validation_status === "warning" && userProject()?.validation_message}
+                  <div class="alert alert-warning mt-3 text-left">
+                    <span>{userProject()?.validation_message}</span>
+                  </div>
+                {/if}
+              {:else}
+                <p class="text-base-content/70">No repo linked yet.</p>
+                <button class="btn btn-ghost btn-sm" onclick={() => updateProjectModal?.openModal()}>
+                  Add repo
+                </button>
+              {/if}
             </div>
             <div class="space-y-3">
               <button

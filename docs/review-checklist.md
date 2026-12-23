@@ -51,6 +51,11 @@ Flows to verify after major changes. **Most core flows are covered by e2e tests*
 ## Collaboration
 - [ ] Join existing project via join code
 - [ ] Verify collaborator appears on project
+- [ ] Start a team with a name only; copy the invite link; a second user joins from it
+- [ ] Open an invite link signed out; after signing in (email link and SSO) the join completes
+- [ ] A mistyped or private repo on a draft shows a warning on the card; no repo shows nothing
+- [ ] Organiser's Project teams card lists teams with no repo
+- [ ] `GET /api/v1/events/{id}/projects` needs `PODIUM_RURU_TOKEN` and returns only id, name and repo_url
 
 ## Organizer Admin (✅ E2E tested)
 - [ ] View admin panel for event ✅
