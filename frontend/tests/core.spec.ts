@@ -47,7 +47,7 @@ test.describe('Core Functionality', () => {
 		// events. If one of those events is currentEvent, the wizard auto-validates instead
 		// of showing the choose step. Wait for the button; if the wizard already jumped to
 		// validateProject, dispatch popstate with #choose to bring it back.
-		const createButton = authedPage.getByRole('button', { name: /create.*project/i }).first();
+		const createButton = authedPage.getByRole('button', { name: /start a team/i }).first();
 		await createButton.waitFor({ state: 'visible', timeout: 12000 }).catch(async () => {
 			await authedPage.evaluate(() => {
 				history.pushState(null, '', '/#choose');

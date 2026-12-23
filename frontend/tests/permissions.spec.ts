@@ -77,6 +77,6 @@ test.describe('Permissions', () => {
 	test('unauthenticated user does not see wizard or project actions', async ({ page }) => {
 		await page.goto('/');
 		// Should not see the wizard's primary CTA
-		await expect(page.getByRole('button', { name: /create.*project/i })).not.toBeVisible({ timeout: 5000 });
+		await expect(page.getByRole('button', { name: /start a team/i })).not.toBeVisible({ timeout: 5000 });
 	});
 });
